@@ -3,11 +3,10 @@ import { requireActiveUser } from "@/lib/guards";
 import { APPROVED_SHIFT, Attendance, ShiftAssignment, Store, User } from "@/lib/models";
 import { localDate, localTime, viDate, zonedToDate } from "@/lib/time";
 import { Badge } from "@/components/ui";
-import { CalendarPlus, Camera, ChevronRight, Flame, Package, Sun, Moon } from "lucide-react";
+import { CalendarPlus, Clock, Flame, Sun, Moon } from "lucide-react";
 import { minutesVi } from "@/lib/format";
 import CheckInWidget from "@/components/user/CheckInWidget";
 import { anyMethods, methodsOf } from "@/lib/checkin-methods";
-import { goodsEnabled, stockEnabled } from "@/lib/goods-server";
 import { isProbation, probationConfig, probationEnd, TRIAL_SHIFTS } from "@/lib/probation";
 import { AUTO_LOCK_MS, checkinLock, checkoutCap, runAutoCheckout } from "@/lib/auto-checkout";
 import WhatsNew from "@/components/WhatsNew";
@@ -53,16 +52,14 @@ export default async function HomePage() {
   // chưa check-in: được chấm ở cơ sở khác dù chưa xếp ca (gửi admin duyệt hỗ trợ) → lấy vị trí nếu có cơ sở nào kiểm tra vị trí
   const anyGps = !open && !base.gps && (await Store.exists({ active: true, checkGps: { $ne: false } }));
   const methods = anyGps ? { ...base, gps: true } : base;
-  // nhân viên thử việc: không Chốt ca / Nhận hàng / Tồn kho
+  // nhân viên thử việc
   const trial = isProbation(user);
   // 3 ca thử việc: đã xong mấy ca
   const trialDone = trial && user.trialStage === "ON" && user.probationStart ? await Attendance.countDocuments({ userId: user._id, status: "COMPLETED", workDate: { $gte: user.probationStart } }) : 0;
   const trialHalf = trial ? (await probationConfig()).trialHalf : false;
-  const goodsOn = !trial && (await goodsEnabled());
-  const stockOn = goodsOn && (await stockEnabled());
   // Có gì mới: popup giới thiệu tính năng chưa xem – KHÔNG hiện khi có ca hôm nay mà chưa check-in (đang vội chấm công)
   const waitingCheckin = shifts.length > 0 && !open && !todayAtts.length;
-  // Bảng tin Bơ Sầu: nhắc việc của ca đang / sắp làm (popup chưa xem do layout hiện) → không chồng thêm popup Có gì mới
+  // Bảng tin Durian House: nhắc việc của ca đang / sắp làm (popup chưa xem do layout hiện) → không chồng thêm popup Có gì mới
   const board = await activeRemindersFor(user._id).catch(() => []);
   const news = waitingCheckin || board.some((r) => !r.seen)
     ? []
@@ -175,72 +172,29 @@ export default async function HomePage() {
               ? `${trialDone}/${TRIAL_SHIFTS} ca thử việc${trialHalf ? " (ca thử việc tính 50% giờ công)" : ""}. Xong ${TRIAL_SHIFTS} ca, quản lý sẽ xác nhận nhận bạn làm tiếp.`
               : user.trialStage === "PENDING"
                 ? "Đã xong 3 ca thử việc – đang chờ quản lý xác nhận. Bạn vẫn chấm công bình thường."
-                : `Tháng thử việc${user.probationStart ? ` đến ${viDate(probationEnd(user.probationStart))}` : ""}, hết tháng quản lý xét lên nhân viên chính thức.`}{" "}
-            Chốt ca, nhận hàng, tồn kho do nhân viên chính thức làm.
+                : `Tháng thử việc${user.probationStart ? ` đến ${viDate(probationEnd(user.probationStart))}` : ""}, hết tháng quản lý xét lên nhân viên chính thức.`}
           </span>
         </div>
       ) : (
-        <>
-          {/* đang trong ca → nhắc chốt ca trước khi về */}
-          {open && (
-            <Link href="/closing" className="flex items-center gap-3 rounded-2xl bg-primary-light px-3.5 py-3 ring-1 ring-primary hover:brightness-[.98]">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary text-on-primary">
-                <Camera size={19} aria-hidden />
+        <section className={compact ? "grid grid-cols-2 gap-2" : "space-y-2"} aria-label="Lối tắt">
+          {!compact && <h2 className="text-[13px] font-bold tracking-wide text-accent uppercase">Lối tắt</h2>}
+          <div className={compact ? "contents" : "grid grid-cols-2 gap-2.5"}>
+            <Link href="/schedule/register" className={compact ? chip : tile}>
+              <span className={compact ? "grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-ok-bg text-good" : "grid h-10 w-10 place-items-center rounded-xl bg-ok-bg text-good"}>
+                <CalendarPlus size={compact ? 17 : 21} aria-hidden />
               </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm font-bold">Công việc của thu ngân cuối ca</span>
-                <span className="block text-xs text-ink/70">Chụp tờ chốt ca – ghi lại thông tin chốt ca</span>
-              </span>
-              <ChevronRight size={20} className="shrink-0 text-accent" aria-hidden />
+              {compact ? "Đăng ký ca" : <span className="text-[15px] font-bold">Đăng ký ca</span>}
+              {!compact && <span className="text-xs text-ink/60">Chọn ca tuần sau</span>}
             </Link>
-          )}
-          {compact ? (
-            <section className="grid grid-cols-3 gap-2" aria-label="Việc trong ca">
-              <Link href="/closing" className={chip}>
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-primary-light text-accent">
-                  <Camera size={17} aria-hidden />
-                </span>
-                Chốt ca
-              </Link>
-              {goodsOn && (
-                <Link href="/receive" className={chip}>
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-rose-bg text-accent">
-                    <Package size={17} aria-hidden />
-                  </span>
-                  Hàng hoá
-                </Link>
-              )}
-              <Link href="/schedule/register" className={chip}>
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-ok-bg text-good">
-                  <CalendarPlus size={17} aria-hidden />
-                </span>
-                Đăng ký ca
-              </Link>
-            </section>
-          ) : (
-          <section className="space-y-2">
-            <h2 className="text-[13px] font-bold tracking-wide text-accent uppercase">Việc trong ca</h2>
-            <div className="grid grid-cols-2 gap-2.5">
-              <Link href="/closing" className={tile}>
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-primary-light text-accent">
-                  <Camera size={21} aria-hidden />
-                </span>
-                <span className="text-[15px] font-bold">Chốt ca</span>
-                <span className="text-xs text-ink/60">Chụp tờ chốt ca</span>
-              </Link>
-              {goodsOn && (
-                <Link href="/receive" className={tile}>
-                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-rose-bg text-accent">
-                    <Package size={21} aria-hidden />
-                  </span>
-                  <span className="text-[15px] font-bold">Hàng hoá</span>
-                  <span className="text-xs text-ink/60">{stockOn ? "Nhận · Trả · Tồn kho" : "Nhận · Trả hàng"}</span>
-                </Link>
-              )}
-            </div>
-          </section>
-          )}
-        </>
+            <Link href="/history" className={compact ? chip : tile}>
+              <span className={compact ? "grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-primary-light text-accent" : "grid h-10 w-10 place-items-center rounded-xl bg-primary-light text-accent"}>
+                <Clock size={compact ? 17 : 21} aria-hidden />
+              </span>
+              {compact ? "Lịch sử công" : <span className="text-[15px] font-bold">Lịch sử công</span>}
+              {!compact && <span className="text-xs text-ink/60">Xem giờ công tháng này</span>}
+            </Link>
+          </div>
+        </section>
       )}
       <section className="space-y-2.5 rounded-2xl bg-card p-3.5 text-sm ring-1 ring-line">
         <div className="flex items-center justify-between">

@@ -55,7 +55,7 @@ export default async function ApprovalsPage() {
                   <label className="flex w-full items-start gap-2 rounded-lg bg-violet-bg px-2 py-1.5 text-xs text-violet-fg ring-1 ring-violet-line">
                     <input type="checkbox" name="probation" defaultChecked className="mt-0.5 h-4 w-4 accent-[#a855c7]" />
                     <span>
-                      <b>Thử việc</b> – lương mặc định {vnd(PROBATION_WAGE)}đ/giờ (nếu để trống ô lương), không dùng Chốt ca / Nhận hàng / Tồn kho. Xong{" "}
+                      <b>Thử việc</b> – lương mặc định {vnd(PROBATION_WAGE)}đ/giờ (nếu để trống ô lương). Xong{" "}
                       {TRIAL_SHIFTS} ca thử việc{probCfg.trialHalf ? " (tính 50% giờ công)" : ""} → admin Nhận / Không nhận;{" "}
                       {probCfg.monthOn ? `hết 1 tháng → admin xác nhận lên ${vnd(OFFICIAL_WAGE)}đ/giờ.` : `được nhận là lên chính thức ${vnd(OFFICIAL_WAGE)}đ/giờ.`}
                     </span>

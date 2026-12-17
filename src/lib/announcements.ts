@@ -38,7 +38,7 @@ const toItem = (a: {
   version: a.version ?? 1,
 });
 
-/** Các bản đang hiện cho 1 người (mới nhất trước). who = "user:<id>" | "admin:<gmail>" */
+/** Các bản đang hiện cho 1 người (mới nhất trước). who = "user:<id>" | "admin:<email nội bộ>" */
 export async function publishedFor(opts: { kind: "USER" | "ADMIN"; storeId?: unknown; since?: Date | null }) {
   await connectDB();
   const q: Record<string, unknown> = { status: "PUBLISHED", audience: { $in: [opts.kind, "ALL"] } };

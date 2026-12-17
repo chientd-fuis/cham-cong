@@ -81,7 +81,7 @@ test("không gộp ô: ghép lần lượt 2 dòng", async () => {
 });
 
 test("file mẫu đọc lại được", async () => {
-  const buf = await buildAttendanceTemplate(["Nga Le", "Hữu Úc"], "2026-11", "TBS Văn Phú");
+  const buf = await buildAttendanceTemplate(["Nga Le", "Hữu Úc"], "2026-11", "DH Văn Phú");
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.load(buf as unknown as ArrayBuffer);
   const ws = wb.getWorksheet("1_Nga Le")!;

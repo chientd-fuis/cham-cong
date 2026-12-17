@@ -142,7 +142,7 @@ async function notifyMissed(store: { name: string; telegramAttendanceChatId?: st
     if (!chatId) return;
     const text = [
       "⏰ QUÊN CHECK-OUT",
-      `🏪 Cơ sở: ${store.name.replace(/^TBS\s+/i, "")}`,
+      `🏪 Cơ sở: ${store.name.replace(/^(?:Durian House|DH)\s+/i, "")}`,
       `📅 Ngày: ${viDate(day).slice(0, 5)} (${weekdayVi(day)}) · chốt công ca tối ${time}`,
       `Có ${lines.length} nhân viên quên check-out → ghi QUÊN CHECK-OUT, chưa tính công các lượt này:`,
       ...lines,

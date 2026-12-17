@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { isValidObjectId } from "mongoose";
-import { requirePerm } from "@/lib/guards";
+import { requireAdmin } from "@/lib/guards";
 import { ShiftReminder, ShiftReminderSeen, Store } from "@/lib/models";
 import { reminderTargets } from "@/lib/reminders";
 import { localDate } from "@/lib/time";
@@ -12,9 +12,9 @@ export const dynamic = "force-dynamic";
 const WD = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
 const dd = (d: string) => `${WD[new Date(`${d}T00:00:00`).getDay()]} ${d.slice(8)}/${d.slice(5, 7)}`;
 
-/** Nhắc nhở – Bảng tin Bơ Sầu: danh sách + soạn + xem trước + ai đã xem */
+/** Nhắc nhở – Bảng tin Durian House: danh sách + soạn + xem trước + ai đã xem */
 export default async function RemindersPage({ searchParams }: { searchParams: Promise<{ id?: string; new?: string; tab?: string }> }) {
-  await requirePerm("reminders");
+  await requireAdmin();
   const sp = await searchParams;
   const today = localDate(new Date());
   const past = sp.tab === "past";
@@ -25,7 +25,7 @@ export default async function RemindersPage({ searchParams }: { searchParams: Pr
       .lean(),
     Store.find({ active: { $ne: false } }).select("name").sort({ name: 1 }).lean(),
   ]);
-  const storeName = new Map(stores.map((s) => [String(s._id), s.name.replace(/^TBS\s+/i, "")]));
+  const storeName = new Map(stores.map((s) => [String(s._id), s.name.replace(/^(?:Durian House|DH)\s+/i, "")]));
   const ORDER = { "Tất cả": -1, Sáng: 0, Chiều: 1, Tối: 2 } as Record<string, number>;
   if (!past) list.sort((a, b) => a.date.localeCompare(b.date) || (ORDER[a.shift] ?? 0) - (ORDER[b.shift] ?? 0));
   // ai nhận / ai đã xem
@@ -48,7 +48,7 @@ export default async function RemindersPage({ searchParams }: { searchParams: Pr
     <>
       <div className="flex flex-wrap items-end justify-between gap-2">
         <PageTitle sub="Nhắc việc theo ngày + ca. Nhân viên ca đó thấy popup 30 phút trước giờ vào ca (ở bất kỳ trang nào), xem 1 lần rồi nằm ở Bảng tin trang Chấm công – hết ca tự ẩn.">
-          Nhắc nhở – Bảng tin Bơ Sầu
+          Nhắc nhở – Bảng tin Durian House
         </PageTitle>
         <Link href="/admin/reminders?new=1" className="mb-4 rounded-xl border border-primary-dark bg-primary px-4 py-2 font-bold text-on-primary">
           + Nhắc nhở mới
@@ -106,7 +106,7 @@ export default async function RemindersPage({ searchParams }: { searchParams: Pr
           key={edit?.id ?? "new"}
           initial={edit}
           today={today}
-          stores={stores.map((s) => ({ id: String(s._id), name: s.name.replace(/^TBS\s+/i, "") }))}
+          stores={stores.map((s) => ({ id: String(s._id), name: s.name.replace(/^(?:Durian House|DH)\s+/i, "") }))}
           targets={curStat?.targets ?? []}
         />
       </div>

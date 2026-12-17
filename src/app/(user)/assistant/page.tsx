@@ -5,7 +5,7 @@ import AssistantChat from "./AssistantChat";
 
 export const dynamic = "force-dynamic";
 
-/** Trợ lý cửa hàng – nhân viên hỏi nội quy, quản lý, bảo quản, nguyên liệu, chốt ca, chấm công. */
+/** Trợ lý cửa hàng – nhân viên hỏi nội quy, quản lý, bảo quản, chấm công. */
 export default async function AssistantPage() {
   const user = await requireActiveUser();
   const r = await aiRemaining("assistant", `user:${user._id}`);

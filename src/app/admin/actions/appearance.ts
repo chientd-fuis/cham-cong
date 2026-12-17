@@ -7,12 +7,12 @@ import { isThemeId } from "@/lib/themes";
 import { allowedWidgets } from "@/lib/dashboard-widgets";
 import type { FormState } from "./types";
 
-/** Admin → Giao diện: màu trang quản lý, lưu theo Gmail admin (đổi máy vẫn giữ). Mỗi admin chọn riêng, không ảnh hưởng người khác. */
+/** Admin → Giao diện: màu trang quản lý, lưu theo tài khoản admin (đổi máy vẫn giữ). Mỗi admin chọn riêng, không ảnh hưởng người khác. */
 async function setAdminTheme__(theme: string): Promise<{ ok?: boolean; error?: string }> {
   try {
     const admin = await assertAdmin();
     if (!isThemeId(theme)) return { error: "Màu không hợp lệ" };
-    if (!admin.email) return { error: "Không xác định được Gmail admin" };
+    if (!admin.email) return { error: "Không xác định được tài khoản admin" };
     await AdminPref.updateOne({ email: admin.email.toLowerCase() }, { $set: { theme } }, { upsert: true });
     revalidatePath("/admin", "layout");
     return { ok: true };
@@ -25,7 +25,7 @@ async function setAdminTheme__(theme: string): Promise<{ ok?: boolean; error?: s
 async function saveDashWidgets__(_: FormState, fd: FormData): Promise<FormState> {
   try {
     const admin = await assertAdmin();
-    if (!admin.email) return { error: "Không xác định được Gmail admin" };
+    if (!admin.email) return { error: "Không xác định được tài khoản admin" };
     const on = new Set(fd.getAll("w").map(String));
     const hidden = allowedWidgets(admin).filter((w) => !on.has(w.key)).map((w) => w.key);
     await AdminPref.updateOne({ email: admin.email.toLowerCase() }, { $set: { dashHidden: hidden } }, { upsert: true });

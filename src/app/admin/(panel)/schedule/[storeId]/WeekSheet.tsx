@@ -39,7 +39,7 @@ const WeekSheet = forwardRef<
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/logo.png" alt="" width={64} height={64} style={{ borderRadius: 999 }} />
         <div>
-          <div style={{ fontSize: 26, fontWeight: 700, color: "#783C3C" }}>Lịch làm việc – {storeName}</div>
+          <div style={{ fontSize: 26, fontWeight: 700, color: "#1F6B35" }}>Lịch làm việc – {storeName}</div>
           <div style={{ fontSize: 16 }}>
             Tuần {viDate(days[0])} – {viDate(days[6])}
           </div>
@@ -113,7 +113,7 @@ const WeekSheet = forwardRef<
           {Object.keys(supportFrom).length ? "  ·  ⇄ = hỗ trợ từ cơ sở khác" : ""}
           {hasDraft ? "  ·  * = chưa chốt lịch" : ""}
         </span>
-        <span>Tiệm Bơ Sầu</span>
+        <span>Durian House</span>
       </div>
     </div>
   );

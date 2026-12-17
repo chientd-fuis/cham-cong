@@ -78,7 +78,7 @@ async function saveShiftRequests__(weekStart: string, keys: string[]): Promise<R
       queueRequestNotice(
         store._id,
         ["🗓 ĐĂNG KÝ CA – CHỜ DUYỆT", `🏪 Cơ sở: ${storeShort(store.name)}`, `👤 Nhân viên: ${user.name || user.email}`, `📅 Tuần ${days[0].slice(8)}/${days[0].slice(5, 7)} – ${days[6].slice(8)}/${days[6].slice(5, 7)}: đăng ký thêm ${added} ca${removed ? `, bỏ ${removed} ca` : ""}`],
-        { kind: "shiftReg", perm: "schedule", where: "Xếp ca để Duyệt ca đăng ký" },
+        { kind: "shiftReg", where: "Xếp ca để Duyệt ca đăng ký" },
       );
     revalidatePath("/", "layout");
     return { ok: true, message: `Đã gửi đăng ký: thêm ${added}, bỏ ${removed} ca. Chờ admin duyệt.` };

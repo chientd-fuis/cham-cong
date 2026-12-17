@@ -1,21 +1,18 @@
+import { DEFAULT_TZ } from "./time";
 import { connectDB } from "./db";
 import { Settings, Store } from "./models";
 
-export const DEFAULT_STORES = [
-  { code: "TBS-GLX", name: "TBS Geleximco", revenueSheetLayout: "GRAB_COL" },
-  { code: "TBS-VP", name: "TBS Văn Phú", revenueSheetLayout: "LEGACY" },
-  { code: "TBS-DN", name: "TBS Đô Nghĩa", revenueSheetLayout: "LEGACY" },
-];
+export const DEFAULT_STORES = [{ code: "DH-01", name: "Durian House" }];
 
 let seeded = false;
 
-/** Đảm bảo có document Settings + 3 cơ sở mặc định (spec 1.2). */
+/** Đảm bảo có document Settings + 1 cơ sở mặc định (spec 1.2). */
 export async function ensureSeed() {
   if (seeded) return;
   await connectDB();
   await Settings.updateOne({ key: "main" }, { $setOnInsert: { key: "main" } }, { upsert: true });
   if ((await Store.estimatedDocumentCount()) === 0) {
-    await Store.insertMany(DEFAULT_STORES.map((s) => ({ ...s, timezone: process.env.DEFAULT_TIMEZONE || "Asia/Ho_Chi_Minh" })));
+    await Store.insertMany(DEFAULT_STORES.map((s) => ({ ...s, timezone: DEFAULT_TZ })));
   }
   seeded = true;
 }

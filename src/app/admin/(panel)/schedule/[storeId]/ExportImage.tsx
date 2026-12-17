@@ -31,7 +31,7 @@ export default function ExportImage({
   const [busy, setBusy] = useState<"" | "png" | "copy">("");
   const [note, setNote] = useState("");
 
-  const fileName = `TBS_LichLamViec_${storeName.replace(/^TBS\s*/i, "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/gi, "d").replace(/\s+/g, "")}_${weekStart}.png`;
+  const fileName = `DurianHouse_LichLamViec_${storeName.replace(/^(?:Durian House|DH)\s+/i, "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/gi, "d").replace(/\s+/g, "")}_${weekStart}.png`;
 
   const render = async () => {
     const { toBlob } = await import("html-to-image");
@@ -83,7 +83,7 @@ export default function ExportImage({
         {busy === "copy" ? <Loader2 size={16} className="animate-spin" /> : <Copy size={16} />} Sao chép ảnh
       </Button>
       <label className="flex items-center gap-1 text-xs">
-        <input type="checkbox" className="accent-[#3c9c54]" checked={withPending} onChange={(e) => setWithPending(e.target.checked)} />
+        <input type="checkbox" className="accent-[#5a9e3a]" checked={withPending} onChange={(e) => setWithPending(e.target.checked)} />
         Kèm ca chờ duyệt
       </label>
       {note && <span className="text-xs text-accent">{note}</span>}

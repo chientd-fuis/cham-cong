@@ -19,23 +19,22 @@ import {
   Store,
   User,
 } from "@/lib/models";
-import { assertAdmin, assertPerm } from "@/lib/guards";
+import { assertAdmin } from "@/lib/guards";
 import { adminActor, type AdminSession } from "@/lib/admin-session";
 import { audit } from "@/lib/audit";
 import { assertNotLocked, computeFields, findShiftFor, isMonthLocked, payStoreOf, storeTz } from "@/lib/attendance";
-import { addDays, localDate, localMonth, zonedToDate } from "@/lib/time";
+import { addDays, DEFAULT_TZ, localDate, localMonth, zonedToDate } from "@/lib/time";
 import { addItemExtras, generatePayroll, publishPayroll, removeItemExtra, updateItemExtras } from "@/lib/payroll";
 import { trialFromForm, upsertAttendance } from "@/lib/attendance-admin";
 import { autoRecalc, autoRecalcMany } from "@/lib/hours-recalc-server";
 import { attendancesNear, attText, dayAttendances, findOverlap, pickTarget, requestWindow } from "@/lib/adjustment";
 import { errMsg, num, str, type FormState } from "./types";
-import { extractSheetId } from "@/lib/revenue";
 import { normalizeIp, parseIpList } from "@/lib/checkin-methods";
 import { clientInfo } from "@/lib/device";
 
 /** IP Internet của máy admin đang dùng (để điền IP WiFi quán khi admin đang kết nối WiFi quán). */
 async function currentPublicIp__(): Promise<{ ip: string; raw: string }> {
-  await assertPerm("stores");
+  await assertAdmin();
   const raw = (await clientInfo()).ip;
   return { ip: normalizeIp(raw), raw };
 }
@@ -46,7 +45,7 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 /* ===== Cửa hàng (spec 3.4) ===== */
 async function saveStore__(_: FormState, fd: FormData): Promise<FormState> {
   try {
-    const admin = await assertPerm("stores");
+    const admin = await assertAdmin();
     await connectDB();
     const id = str(fd.get("id"));
     const data = {
@@ -56,14 +55,7 @@ async function saveStore__(_: FormState, fd: FormData): Promise<FormState> {
       lat: str(fd.get("lat")) ? Number(str(fd.get("lat")).replace(",", ".")) : null,
       lng: str(fd.get("lng")) ? Number(str(fd.get("lng")).replace(",", ".")) : null,
       radiusM: num(fd.get("radiusM"), 100) || 100,
-      timezone: str(fd.get("timezone")) || "Asia/Ho_Chi_Minh",
-      telegramChatId: str(fd.get("telegramChatId")),
       telegramAttendanceChatId: str(fd.get("telegramAttendanceChatId")),
-      telegramGoodsChatId: str(fd.get("telegramGoodsChatId")),
-      revenueSheetId: extractSheetId(str(fd.get("revenueSheetId"))),
-      revenueTabPattern: str(fd.get("revenueTabPattern")) || "T{m}",
-      revenueFirstRow: Math.max(1, num(fd.get("revenueFirstRow"), 3) || 3),
-      revenueSheetLayout: str(fd.get("revenueSheetLayout")) === "LEGACY" ? "LEGACY" : "GRAB_COL",
       active: fd.get("active") === "on",
       // cách xác thực chấm công
       checkFace: fd.get("checkFace") === "on",
@@ -73,9 +65,12 @@ async function saveStore__(_: FormState, fd: FormData): Promise<FormState> {
       deviceCheck: fd.get("deviceCheck") === "on",
       wifiName: str(fd.get("wifiName")).slice(0, 60),
       wifiIps: parseIpList(str(fd.get("wifiIps"))),
+      // chốt giờ công ca tối (lib/auto-checkout.ts)
+      autoCheckoutOn: fd.get("autoCheckoutOn") === "on",
+      autoCheckoutTime: str(fd.get("autoCheckoutTime")) || "23:00",
     };
-    if (str(fd.get("revenueSheetId")) && !data.revenueSheetId) return { error: "Link Google Sheet không hợp lệ" };
     if (!data.code || !data.name) return { error: "Nhập mã và tên cơ sở" };
+    if (!TIME_RE.test(data.autoCheckoutTime)) return { error: "Giờ chốt công ca tối không hợp lệ (HH:mm)" };
     if (!data.checkFace && !data.checkGps && !data.checkWifi) return { error: "Bật ít nhất 1 cách chấm công (khuôn mặt / vị trí / WiFi)" };
     if (data.checkGps && data.lat == null) return { error: "Đã bật chấm công theo vị trí – nhập toạ độ cơ sở" };
     if (data.checkWifi && !data.wifiIps.length) return { error: "Đã bật chấm công theo WiFi – nhập ít nhất 1 IP WiFi của quán (bấm \"Lấy IP mạng đang dùng\" khi đang kết nối WiFi quán)" };
@@ -91,9 +86,10 @@ async function saveStore__(_: FormState, fd: FormData): Promise<FormState> {
       await Store.updateOne({ _id: id }, { $set: data });
       await audit(adminActor(admin), "store.update", { type: "Store", id }, before, data);
     } else {
-      const s = await Store.create(data);
+      const s = await Store.create({ ...data, timezone: DEFAULT_TZ });
       await audit(adminActor(admin), "store.create", { type: "Store", id: String(s._id) }, null, data);
     }
+    if (data.autoCheckoutOn) await (await import("@/lib/auto-checkout")).runAutoCheckout();
     revalidatePath("/admin/stores");
     return { ok: true };
   } catch (e) {
@@ -173,7 +169,7 @@ async function syncTemplateAssignments(tplId: string, from: string) {
 /** Xếp ca hàng loạt: nhiều nhân viên × khoảng ngày × thứ trong tuần. */
 async function assignShifts__(_: FormState, fd: FormData): Promise<FormState> {
   try {
-    const admin = await assertPerm("schedule");
+    const admin = await assertAdmin();
     const tpl = await ShiftTemplate.findById(str(fd.get("templateId"))).lean();
     if (!tpl) return { error: "Chọn ca" };
     const userIds = fd.getAll("userIds").map(String).filter(Boolean);
@@ -206,7 +202,7 @@ async function assignShifts__(_: FormState, fd: FormData): Promise<FormState> {
 
 async function removeAssignment__(_: FormState, fd: FormData): Promise<FormState> {
   try {
-    const admin = await assertPerm("schedule");
+    const admin = await assertAdmin();
     const id = str(fd.get("id"));
     const a = await ShiftAssignment.findByIdAndDelete(id).lean();
     await audit(adminActor(admin), "shift.unassign", { type: "ShiftAssignment", id }, a, null);
@@ -220,7 +216,7 @@ async function removeAssignment__(_: FormState, fd: FormData): Promise<FormState
 /** Copy lịch tuần trước sang tuần đang xem. */
 async function copyPrevWeek__(_: FormState, fd: FormData): Promise<FormState> {
   try {
-    const admin = await assertPerm("schedule");
+    const admin = await assertAdmin();
     const storeId = str(fd.get("storeId"));
     const weekStart = str(fd.get("weekStart"));
     const prev = await ShiftAssignment.find({ storeId, date: { $gte: addDays(weekStart, -7), $lt: weekStart }, ...APPROVED_SHIFT }).lean();
@@ -248,7 +244,7 @@ async function copyPrevWeek__(_: FormState, fd: FormData): Promise<FormState> {
 /** Chấm công hộ – không cần nhân viên xác nhận (spec 3.5). */
 async function manualAttendance__(_: FormState, fd: FormData): Promise<FormState> {
   try {
-    const admin = await assertPerm("attendance.edit");
+    const admin = await assertAdmin();
     await upsertAttendance(admin, {
       userId: str(fd.get("userId")),
       date: str(fd.get("date")),
@@ -280,7 +276,7 @@ const MAX_BULK = 60;
  */
 async function bulkAttendance__(input: { rows: BulkRow[]; reason: string; dryRun: boolean }): Promise<{ error?: string; results?: BulkResult[] }> {
   try {
-    const admin = await assertPerm("attendance.edit");
+    const admin = await assertAdmin();
     const reason = (input.reason ?? "").trim();
     if (!input.dryRun && reason.length < 3) return { error: "Bắt buộc nhập lý do" };
     if (!Array.isArray(input.rows) || input.rows.length > MAX_BULK) return { error: `Tối đa ${MAX_BULK} lượt mỗi lần gửi` };
@@ -347,7 +343,7 @@ async function bulkAttendance__(input: { rows: BulkRow[]; reason: string; dryRun
 
 async function editAttendance__(_: FormState, fd: FormData): Promise<FormState> {
   try {
-    const admin = await assertPerm("attendance.edit");
+    const admin = await assertAdmin();
     const id = str(fd.get("id"));
     const a = await Attendance.findById(id).lean();
     if (!a) return { error: "Không tìm thấy" };
@@ -375,7 +371,7 @@ async function editAttendance__(_: FormState, fd: FormData): Promise<FormState> 
 
 async function deleteAttendance__(_: FormState, fd: FormData): Promise<FormState> {
   try {
-    const admin = await assertPerm("attendance.edit");
+    const admin = await assertAdmin();
     const id = str(fd.get("id"));
     const reason = str(fd.get("reason"));
     if (reason.length < 3) return { error: "Nhập lý do xoá" };
@@ -396,7 +392,7 @@ async function deleteAttendance__(_: FormState, fd: FormData): Promise<FormState
 /* ===== Thưởng / phạt – admin nhập tự do (spec 3.6) ===== */
 async function createBonusPenalty__(_: FormState, fd: FormData): Promise<FormState> {
   try {
-    const admin = await assertPerm("bonus");
+    const admin = await assertAdmin();
     // 1 người (userId) hoặc nhiều người cùng lúc (userIds – chọn nhiều)
     const ids = [...new Set([...fd.getAll("userIds"), fd.get("userId")].map((v) => str(v)).filter((v) => /^[a-f\d]{24}$/i.test(v)))];
     if (!ids.length) return { error: "Chọn nhân viên" };
@@ -431,7 +427,7 @@ async function createBonusPenalty__(_: FormState, fd: FormData): Promise<FormSta
 /** Sửa khoản thưởng/phạt (khi tháng chưa chốt). */
 async function updateBonusPenalty__(_: FormState, fd: FormData): Promise<FormState> {
   try {
-    const admin = await assertPerm("bonus");
+    const admin = await assertAdmin();
     const bp = await BonusPenalty.findById(str(fd.get("id")));
     if (!bp) return { error: "Không tìm thấy" };
     const date = str(fd.get("date"));
@@ -456,7 +452,7 @@ async function updateBonusPenalty__(_: FormState, fd: FormData): Promise<FormSta
 
 async function deleteBonusPenalty__(_: FormState, fd: FormData): Promise<FormState> {
   try {
-    const admin = await assertPerm("bonus");
+    const admin = await assertAdmin();
     const bp = await BonusPenalty.findById(str(fd.get("id")));
     if (!bp) return { error: "Không tìm thấy" };
     await assertNotLocked(bp.storeId, bp.month, bp.userId);
@@ -474,7 +470,7 @@ async function deleteBonusPenalty__(_: FormState, fd: FormData): Promise<FormSta
 /* ===== Bảng lương (spec 3.7) ===== */
 async function payrollAction__(_: FormState, fd: FormData): Promise<FormState> {
   try {
-    const admin = await assertPerm("payroll");
+    const admin = await assertAdmin();
     const actor = adminActor(admin);
     const op = str(fd.get("op"));
     const storeId = str(fd.get("storeId"));
@@ -528,7 +524,7 @@ async function payrollAction__(_: FormState, fd: FormData): Promise<FormState> {
 /** Từng nhân viên: "Đã trả" → khoá dòng lương của người đó; "Mở khoá" (bắt buộc lý do) → tính lại được. */
 async function payrollItemAction__(_: FormState, fd: FormData): Promise<FormState> {
   try {
-    const admin = await assertPerm("payroll");
+    const admin = await assertAdmin();
     const actor = adminActor(admin);
     const item = await PayrollItem.findById(str(fd.get("itemId")));
     if (!item) return { error: "Không tìm thấy dòng lương" };
@@ -565,7 +561,7 @@ async function payrollItemAction__(_: FormState, fd: FormData): Promise<FormStat
 
 async function savePayrollExtras__(_: FormState, fd: FormData): Promise<FormState> {
   try {
-    const admin = await assertPerm("payroll");
+    const admin = await assertAdmin();
     const itemId = str(fd.get("itemId"));
     await updateItemExtras(itemId, num(fd.get("allowance")), num(fd.get("advance")));
     await audit(adminActor(admin), "payroll.item.extras", { type: "PayrollItem", id: itemId }, null, { allowance: num(fd.get("allowance")), advance: num(fd.get("advance")) });
@@ -579,7 +575,7 @@ async function savePayrollExtras__(_: FormState, fd: FormData): Promise<FormStat
 /** Popup Phụ cấp / Tạm ứng: thêm 1 hoặc nhiều khoản (số tiền + nội dung). */
 async function addPayrollExtras__(itemId: string, field: string, rows: { amount: number; note: string }[]): Promise<FormState> {
   try {
-    const admin = await assertPerm("payroll");
+    const admin = await assertAdmin();
     if (field !== "allowance" && field !== "advance") return { error: "Sai loại khoản" };
     const list = (Array.isArray(rows) ? rows : []).slice(0, 30).map((r) => ({ amount: Number(r?.amount) || 0, note: String(r?.note ?? "") }));
     const sum = await addItemExtras(String(itemId), field, list, adminActor(admin).name);
@@ -594,7 +590,7 @@ async function addPayrollExtras__(itemId: string, field: string, rows: { amount:
 /** Popup Phụ cấp / Tạm ứng: xoá 1 khoản (index trong ghi chú, -1 = phần nhập tay). */
 async function removePayrollExtra__(itemId: string, field: string, index: number): Promise<FormState> {
   try {
-    const admin = await assertPerm("payroll");
+    const admin = await assertAdmin();
     if (field !== "allowance" && field !== "advance") return { error: "Sai loại khoản" };
     const amount = await removeItemExtra(String(itemId), field, Math.trunc(Number(index)));
     await audit(adminActor(admin), "payroll.item.extras.remove", { type: "PayrollItem", id: String(itemId) }, null, { field, index, amount });
@@ -611,7 +607,7 @@ const isAutoStaffNote = (n?: string | null) =>
   !!n && (n.includes("chờ admin xác nhận") || n.startsWith("Admin đã duyệt:") || n.startsWith("Admin không duyệt") || n.startsWith("Bạn quên check-out"));
 async function resolveAdjustment__(_: FormState, fd: FormData): Promise<FormState> {
   try {
-    const admin = await assertPerm("adjustments"); // mặc định chỉ Admin Tổng; admin cần được cấp quyền
+    const admin = await assertAdmin();
     // GIỮ yêu cầu trước (nguyên tử): bấm đúp / 2 admin cùng bấm → chỉ 1 người xử lý, người sau nhận "đã được xử lý"
     // (khoá quá 2 phút coi như bị treo – cho xử lý lại)
     const req = await AdjustmentRequest.findOneAndUpdate(
@@ -718,7 +714,7 @@ async function replyFeedback__(_: FormState, fd: FormData): Promise<FormState> {
 /** Xoá hàng loạt lượt chấm công đã tích (bảng chấm công của 1 nhân viên). Tháng đã chốt lương → bỏ qua lượt đó. */
 async function bulkDeleteAttendance__(_: FormState, fd: FormData): Promise<FormState> {
   try {
-    const admin = await assertPerm("attendance.edit");
+    const admin = await assertAdmin();
     const actor = adminActor(admin);
     const ids = [...new Set(fd.getAll("ids").map(String))].filter((x) => Types.ObjectId.isValid(x));
     if (!ids.length) return { error: "Chưa tích lượt nào" };
@@ -771,3 +767,20 @@ export async function removePayrollExtra(...a: Parameters<typeof removePayrollEx
 export async function resolveAdjustment(...a: Parameters<typeof resolveAdjustment__>) { return track("Admin › Ca / Chấm công / Lương", "resolveAdjustment", () => resolveAdjustment__(...a)); }
 export async function replyFeedback(...a: Parameters<typeof replyFeedback__>) { return track("Admin › Ca / Chấm công / Lương", "replyFeedback", () => replyFeedback__(...a)); }
 export async function bulkDeleteAttendance(...a: Parameters<typeof bulkDeleteAttendance__>) { return track("Admin › Ca / Chấm công / Lương", "bulkDeleteAttendance", () => bulkDeleteAttendance__(...a)); }
+
+/** Cơ sở → Gửi thử tin nhắn vào nhóm Telegram chấm công. */
+async function testTelegram__(_: FormState, fd: FormData): Promise<FormState> {
+  try {
+    await assertAdmin();
+    await connectDB();
+    const store = await Store.findById(str(fd.get("storeId"))).lean();
+    const chatId = store?.telegramAttendanceChatId || "";
+    if (!chatId) return { error: "Chưa có chat ID nhóm chấm công" };
+    const { sendTelegramText } = await import("@/lib/telegram");
+    await sendTelegramText(chatId, `✅ Durian House – kết nối nhóm chấm công cho ${store?.name ?? "cơ sở"} thành công.`);
+    return { ok: true };
+  } catch (e) {
+    return errMsg(e);
+  }
+}
+export async function testTelegram(...a: Parameters<typeof testTelegram__>) { return track("Admin › Cơ sở", "testTelegram", () => testTelegram__(...a)); }

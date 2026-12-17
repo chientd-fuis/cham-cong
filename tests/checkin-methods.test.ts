@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { anyMethods, ipAllowed, methodsOf, normalizeIp, parseIpList } from "../src/lib/checkin-methods";
 
 test("cách chấm công: mặc định khuôn mặt + vị trí bật, WiFi tắt", () => {
-  assert.deepEqual(methodsOf({}), { face: true, gps: true, wifi: false });
-  assert.deepEqual(methodsOf(null), { face: true, gps: true, wifi: false });
-  assert.deepEqual(methodsOf({ checkFace: false, checkGps: false, checkWifi: true }), { face: false, gps: false, wifi: true });
-  assert.deepEqual(anyMethods([methodsOf({ checkGps: false }), methodsOf({ checkFace: false, checkWifi: true })]), { face: true, gps: true, wifi: true });
+  assert.deepEqual(methodsOf({}), { face: true, faceDetect: true, gps: true, wifi: false });
+  assert.deepEqual(methodsOf(null), { face: true, faceDetect: true, gps: true, wifi: false });
+  assert.deepEqual(methodsOf({ checkFace: false, checkGps: false, checkWifi: true }), { face: false, faceDetect: false, gps: false, wifi: true });
+  assert.deepEqual(anyMethods([methodsOf({ checkGps: false }), methodsOf({ checkFace: false, checkWifi: true })]), { face: true, faceDetect: true, gps: true, wifi: true });
 });
 
 test("IP WiFi: IPv4 khớp đúng, IPv6 khớp cả dải /64", () => {

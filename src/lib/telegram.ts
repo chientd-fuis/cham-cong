@@ -1,4 +1,4 @@
-/* Gửi ảnh chốt ca vào nhóm Telegram qua Bot API (https://core.telegram.org/bots/api). */
+/* Gửi tin / ảnh vào nhóm Telegram qua Bot API (https://core.telegram.org/bots/api). */
 
 const API = "https://api.telegram.org";
 
@@ -58,7 +58,7 @@ async function tgCall(method: string, body: () => { body: BodyInit; headers?: Re
  */
 export async function sendPhotosToTelegram(chatId: string, photos: Buffer[], caption: string): Promise<number[]> {
   if (!telegramConfigured()) throw new Error("Chưa cấu hình TELEGRAM_BOT_TOKEN");
-  if (!chatId) throw new Error("Chưa cấu hình nhóm Telegram (TELEGRAM_CHAT_ID hoặc Telegram chat ID của cơ sở)");
+  if (!chatId) throw new Error("Chưa cấu hình nhóm Telegram (chat ID nhóm trong Cài đặt / Cơ sở)");
   if (!photos.length) throw new Error("Không có ảnh");
   const method = photos.length === 1 ? "sendPhoto" : "sendMediaGroup";
   const build = () => {

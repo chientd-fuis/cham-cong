@@ -45,7 +45,7 @@ async function saveAnnouncement__(input: AnnInput): Promise<{ ok?: boolean; erro
       date: input.date,
       desc: String(input.desc ?? "").trim().slice(0, 300),
       points: (Array.isArray(input.points) ? input.points : []).map((p) => String(p).trim().slice(0, 120)).filter(Boolean).slice(0, 4),
-      color: /^#[0-9a-f]{6}$/i.test(input.color) ? input.color : "#fccc18",
+      color: /^#[0-9a-f]{6}$/i.test(input.color) ? input.color : "#f8c51c",
       image: image || (input.image && /^\/|^https?:/.test(input.image) ? input.image : ""),
       ctaHref: ctaHref.startsWith("/") ? ctaHref.slice(0, 200) : "",
       audience: ["USER", "ADMIN", "ALL"].includes(input.audience) ? input.audience : "USER",

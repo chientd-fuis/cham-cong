@@ -4,7 +4,7 @@ import { addDays, DEFAULT_TZ, localTime, viDate, weekdayVi, zonedToDate } from "
 import { minutesVi } from "./format";
 import { requestChatId, requestKindOn } from "./request-notify";
 import { sendTelegramText, telegramConfigured } from "./telegram";
-import { APPROVE_PERM, responsibleAdminNames } from "./admin-stores";
+import { responsibleAdminNames } from "./admin-stores";
 
 /*
  * Yêu cầu điều chỉnh chấm công (nhân viên gửi ở Lịch sử) → admin duyệt.
@@ -137,9 +137,9 @@ export async function notifyAdjustment(r: {
     const { reqIn, reqOut } = requestWindow(r.workDate, r.checkInTime, r.checkOutTime, tz);
     // sửa giờ: đúng lượt nhân viên đã chọn · chấm bù: không có lượt (thêm mới) · kiểu cũ: đoán theo giờ
     const target = r.kind === "EDIT" ? (list.find((a) => String(a._id) === String(r.attendanceId)) ?? null) : r.kind === "MISSING" ? null : pickTarget(list, reqIn, reqOut);
-    const admins = await responsibleAdminNames(r.storeId, APPROVE_PERM.adjustment);
+    const admins = await responsibleAdminNames(r.storeId);
     const day = `📅 Ngày: ${viDate(r.workDate).slice(0, 5)} (${weekdayVi(r.workDate)})`;
-    const head = [`🏪 Cơ sở: ${store.name.replace(/^TBS\s+/i, "")}`, `👤 Nhân viên: ${r.employeeName}`];
+    const head = [`🏪 Cơ sở: ${store.name.replace(/^(?:Durian House|DH)\s+/i, "")}`, `👤 Nhân viên: ${r.employeeName}`];
     const tail = [`💬 Lý do: ${r.reason}`, `👉 Cần admin ${admins.join(", ")} xác nhận: vào Yêu cầu để Duyệt / Từ chối.`];
     const appDay = list.length ? list.map((a) => `${a.shiftLabel ? `${a.shiftLabel} · ` : ""}${attText(a, tz)}`).join("; ") : "không có lượt nào";
     const text = (

@@ -6,7 +6,7 @@ import { staffManager } from "@/lib/staff-guard";
 import { audit } from "@/lib/audit";
 import { assertNotLocked } from "@/lib/attendance";
 import { approveCover, rejectCover } from "@/lib/cover";
-import { evalMoneyExpr } from "@/lib/revenue";
+import { evalMoneyExpr } from "@/lib/money";
 
 /* Thao tác của nhân viên được admin cấp quyền quản lý – mọi thao tác ghi nhật ký ở Tổng quan cơ sở (lib/audit.ts). */
 

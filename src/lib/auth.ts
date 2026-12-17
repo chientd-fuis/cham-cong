@@ -1,17 +1,17 @@
 import type { NextAuthOptions } from "next-auth";
-import GoogleProvider from "next-auth/providers/google";
+import { timingSafeEqual } from "node:crypto";
 import CredentialsProvider from "next-auth/providers/credentials";
-import { normUsername, PW_LOCK_MINUTES, PW_MAX_FAILS, verifyPassword } from "./password";
+import { normUsername, ownerEmail, ownerUsername, PW_LOCK_MINUTES, PW_MAX_FAILS, verifyPassword } from "./password";
 import { getServerSession } from "next-auth";
 import { connectDB } from "./db";
 import { AdminAccount, AdminLoginLog, Settings, User } from "./models";
 
+/** Email nội bộ của phiên đăng nhập là Admin Tổng (tên "admin"). */
 export function isOwnerEmail(email?: string | null) {
-  const owner = (process.env.OWNER_EMAIL || "").toLowerCase().trim();
-  return !!email && !!owner && email.toLowerCase() === owner;
+  return !!email && email.toLowerCase() === ownerEmail();
 }
 
-/** Gmail là admin (Admin Tổng / admin đang hoạt động) → đăng nhập xong luôn vào trang quản lý. */
+/** Tài khoản là admin (Admin Tổng / admin đang hoạt động) → đăng nhập xong luôn vào trang quản lý. */
 export async function isAdminEmail(email?: string | null) {
   if (!email) return false;
   if (isOwnerEmail(email)) return true;
@@ -20,7 +20,7 @@ export async function isAdminEmail(email?: string | null) {
 }
 
 /**
- * Gmail admin có bị chặn khỏi app nhân viên không (kể cả khi có hồ sơ nhân viên adminStaff để có dòng bảng lương).
+ * Tài khoản admin có bị chặn khỏi app nhân viên không (kể cả khi có hồ sơ nhân viên adminStaff để có dòng bảng lương).
  *  - Admin: tick riêng từng tài khoản ở Quản lý admin (AdminAccount.userApp); tài khoản cũ chưa đặt → theo Settings.adminUserApp.
  *  - Admin Tổng: Cài đặt → "Cho phép chính Admin Tổng vào app nhân viên" (Settings.ownerUserApp).
  * Nhân viên cần quản lý dùng role quản lý ở app User.
@@ -41,11 +41,7 @@ export async function userAppBlocked(email?: string | null) {
 
 export const authOptions: NextAuthOptions = {
   providers: [
-    GoogleProvider({
-      clientId: process.env.GOOGLE_CLIENT_ID || "",
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET || "",
-    }),
-    // tên đăng nhập / mật khẩu (lib/password.ts) – trả về email của hồ sơ → phần còn lại y như đăng nhập Gmail
+    // NHÂN VIÊN: tên đăng nhập / mật khẩu (lib/password.ts) – trả về email nội bộ của hồ sơ
     CredentialsProvider({
       id: "password",
       name: "Tên đăng nhập",
@@ -75,6 +71,48 @@ export const authOptions: NextAuthOptions = {
         return { id: String(u._id), email: u.email, name: u.name || username };
       },
     }),
+    // TRANG QUẢN LÝ: Admin Tổng ("admin" / OWNER_PASSWORD hoặc đã đổi trong app) + admin do Admin Tổng tạo
+    CredentialsProvider({
+      id: "admin",
+      name: "Quản lý",
+      credentials: { username: { type: "text" }, password: { type: "password" } },
+      async authorize(c) {
+        const username = normUsername(c?.username);
+        const pw = String(c?.password ?? "");
+        if (!username || !pw) throw new Error("Nhập tên đăng nhập và mật khẩu");
+        await connectDB();
+        const now = Date.now();
+        const lockMsg = (until: Date) => `Sai quá ${PW_MAX_FAILS} lần – tạm khoá, thử lại sau ${Math.ceil((until.getTime() - now) / 60_000)} phút`;
+        if (username === ownerUsername()) {
+          const s = await Settings.findOne({ key: "main" }).select("ownerPasswordHash ownerPwFails ownerPwLockUntil").lean();
+          if (s?.ownerPwLockUntil && s.ownerPwLockUntil.getTime() > now) throw new Error(lockMsg(s.ownerPwLockUntil));
+          const ok = s?.ownerPasswordHash ? await verifyPassword(pw, s.ownerPasswordHash) : envOwnerPasswordOk(pw);
+          if (!ok) {
+            const fails = (s?.ownerPwFails || 0) + 1;
+            const lock = fails >= PW_MAX_FAILS;
+            await Settings.updateOne({ key: "main" }, { $set: lock ? { ownerPwFails: 0, ownerPwLockUntil: new Date(now + PW_LOCK_MINUTES * 60_000) } : { ownerPwFails: fails } });
+            await AdminLoginLog.create({ kind: "OWNER", displayName: username, success: false }).catch(() => {});
+            throw new Error(lock ? `Sai quá ${PW_MAX_FAILS} lần – tạm khoá ${PW_LOCK_MINUTES} phút` : `Sai tên đăng nhập hoặc mật khẩu. Còn ${PW_MAX_FAILS - fails} lần thử.`);
+          }
+          await Settings.updateOne({ key: "main" }, { $set: { ownerPwFails: 0 }, $unset: { ownerPwLockUntil: 1 } });
+          await AdminLoginLog.create({ kind: "OWNER", displayName: username, success: true }).catch(() => {});
+          return { id: "owner", email: ownerEmail(), name: "Admin Tổng" };
+        }
+        const a = await AdminAccount.findOne({ username }).select("email name passwordHash pwFails pwLockUntil status").lean();
+        if (!a?.passwordHash) throw new Error("Sai tên đăng nhập hoặc mật khẩu");
+        if (a.pwLockUntil && a.pwLockUntil.getTime() > now) throw new Error(lockMsg(a.pwLockUntil));
+        if (!(await verifyPassword(pw, a.passwordHash))) {
+          const fails = (a.pwFails || 0) + 1;
+          const lock = fails >= PW_MAX_FAILS;
+          await AdminAccount.updateOne({ _id: a._id }, { $set: lock ? { pwFails: 0, pwLockUntil: new Date(now + PW_LOCK_MINUTES * 60_000) } : { pwFails: fails } });
+          await AdminLoginLog.create({ kind: "PASSWORD", displayName: username, success: false }).catch(() => {});
+          throw new Error(lock ? `Sai quá ${PW_MAX_FAILS} lần – tạm khoá ${PW_LOCK_MINUTES} phút` : `Sai tên đăng nhập hoặc mật khẩu. Còn ${PW_MAX_FAILS - fails} lần thử.`);
+        }
+        if (a.status !== "ACTIVE") throw new Error("Tài khoản admin này đã bị Admin Tổng khoá");
+        await AdminAccount.updateOne({ _id: a._id }, { $set: { pwFails: 0 }, $unset: { pwLockUntil: 1 } });
+        return { id: String(a._id), email: a.email, name: a.name };
+      },
+    }),
   ],
   session: { strategy: "jwt", maxAge: 30 * 24 * 3600 },
   pages: { signIn: "/login" },
@@ -89,34 +127,26 @@ export const authOptions: NextAuthOptions = {
       (session as { pwAt?: number }).pwAt = typeof token.pwAt === "number" ? token.pwAt : undefined;
       return session;
     },
-    async signIn({ user, account }) {
-      if (!user.email) return false;
-      if (account?.provider === "password") return true; // hồ sơ đã có sẵn (authorize)
-      // Admin Tổng không phải nhân viên → không tạo User
-      await connectDB();
-      if (isOwnerEmail(user.email)) {
-        await AdminLoginLog.create({ kind: "OWNER", displayName: user.email, success: true }).catch(() => {});
-        return true;
-      }
-      // Gmail của admin (Admin Tổng đã thêm) → không tự tạo hồ sơ nhân viên (nếu vừa là nhân viên thì vẫn cập nhật ảnh / tên)
-      const isAdmin = !!(await AdminAccount.exists({ email: user.email.toLowerCase() }));
-      await User.updateOne(
-        { email: user.email.toLowerCase() },
-        {
-          $set: { googleName: user.name, avatar: user.image },
-          $setOnInsert: { email: user.email.toLowerCase(), status: "NEW" },
-        },
-        { upsert: !isAdmin },
-      );
-      return true;
+    // chỉ có đăng nhập tên đăng nhập / mật khẩu – hồ sơ đã có sẵn (authorize)
+    async signIn({ user }) {
+      return !!user.email;
     },
   },
 };
 
-/** Lúc đăng nhập bằng mật khẩu (ms) – undefined = đăng nhập Google. */
+/** Lúc đăng nhập bằng mật khẩu nhân viên (ms) – undefined = phiên trang quản lý. */
 export async function getSessionPwAt() {
   const s = await getServerSession(authOptions);
   return (s as { pwAt?: number } | null)?.pwAt;
+}
+
+/** Mật khẩu Admin Tổng trong env (OWNER_PASSWORD) – chỉ dùng khi chưa đổi mật khẩu trong app. */
+function envOwnerPasswordOk(pw: string) {
+  const want = process.env.OWNER_PASSWORD || "";
+  if (!want) return false;
+  const a = Buffer.from(pw);
+  const b = Buffer.from(want);
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 export async function getSessionEmail() {

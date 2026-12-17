@@ -5,7 +5,7 @@
  */
 /** nav = thanh menu trang admin (menu bên trái máy tính / thanh trên điện thoại) – globals.css --color-nav */
 export const THEMES = [
-  { id: "default", name: "Vàng bơ", header: "#fccc18", primary: "#fccc18", secondary: "#3c9c54", cream: "#fcf8ec", nav: "#18783c" },
+  { id: "default", name: "Sầu riêng", header: "#f8c51c", primary: "#f8c51c", secondary: "#5a9e3a", cream: "#f8faef", nav: "#1f6b35" },
   { id: "red", name: "Đỏ son", header: "#d62f36", primary: "#d62f36", secondary: "#7f1d22", cream: "#fff7f6", nav: "#64151a" },
   { id: "pink", name: "Hồng phấn", header: "#f7a9c9", primary: "#f7a9c9", secondary: "#c93a78", cream: "#fff6fa", nav: "#a52d62" },
   { id: "jade", name: "Tím hồng", header: "#e2aad8", primary: "#e2aad8", secondary: "#a8459a", cream: "#fcf6fa", nav: "#8c377f" },
@@ -23,7 +23,7 @@ export const THEME_ROOT_ID = "tbs-app";
 
 export const isThemeId =(v: unknown): v is ThemeId => typeof v === "string" && (THEME_IDS as string[]).includes(v);
 
-/** class đặt ở khung app: "" = Vàng bơ mặc định */
+/** class đặt ở khung app: "" = Sầu riêng mặc định */
 export const themeClass = (id: ThemeId | "trial") => (id === "default" ? "" : `theme-${id}`);
 
 /** theme đang dùng của nhân viên: thử việc → "trial" */

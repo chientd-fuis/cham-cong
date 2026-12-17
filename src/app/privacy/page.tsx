@@ -5,7 +5,7 @@ import { viDateTime } from "@/lib/time";
 import Markdown from "@/components/Markdown";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Chính sách quyền riêng tư – Tiệm Bơ Sầu" };
+export const metadata: Metadata = { title: "Chính sách quyền riêng tư – Durian House" };
 
 /** Trang công khai (không cần đăng nhập): Chính sách quyền riêng tư Admin Tổng soạn ở Cài đặt → Quyền riêng tư. */
 export default async function PrivacyPage() {

@@ -81,7 +81,7 @@ export default function YearSummary({ stores, years, defYear, defScope, owner, n
     >
       {(!data || stale) && (
         <div className="py-4 text-center">
-          <p className="mb-3 text-sm text-ink/60">Xem lương cả năm, thưởng / phạt, đúng giờ, đi muộn, quên check-out, thu ngân thất thoát… của từng nhân viên.</p>
+          <p className="mb-3 text-sm text-ink/60">Xem lương cả năm, thưởng / phạt, đúng giờ, đi muộn, quên check-out… của từng nhân viên.</p>
           <Button onClick={() => load()} loading={busy} loadingText="Đang tổng hợp…">
             📊 Xem tổng kết năm {year}
           </Button>
@@ -107,7 +107,6 @@ function Loaded({ data, owner, onPublish, onReload }: { data: Data; owner: boole
     ["Đúng giờ", t.ontimePct == null ? "—" : `${t.ontimePct.toLocaleString("vi-VN")}%`, "text-good"],
     ["Đi muộn", `${t.late} lần`, "text-warn"],
     ["Quên check-out", `${t.missout} lần`, "text-warn"],
-    ["Thu ngân thất thoát", t.loss ? `-${tr(t.loss)}` : "0đ", "text-danger"],
   ];
   const [unBusy, setUnBusy] = useState<string>("");
   const unpublish = async (c: string) => {
@@ -123,8 +122,8 @@ function Loaded({ data, owner, onPublish, onReload }: { data: Data; owner: boole
     }
   };
   const csv = () => {
-    const head = ["Nhân viên", "Cơ sở", "Thực nhận", "Thưởng", "Phạt", "Giờ công", "Số ca", "Đúng giờ %", "Đi muộn", "Quên check-out", "Ca chốt", "Thất thoát"];
-    const rows = data.people.map((p) => [p.name, p.store, p.income, p.bonus, p.penalty, p.hours, p.shifts, p.ontimePct ?? "", p.late, p.missout, p.closings, p.loss]);
+    const head = ["Nhân viên", "Cơ sở", "Thực nhận", "Thưởng", "Phạt", "Giờ công", "Số ca", "Đúng giờ %", "Đi muộn", "Quên check-out"];
+    const rows = data.people.map((p) => [p.name, p.store, p.income, p.bonus, p.penalty, p.hours, p.shifts, p.ontimePct ?? "", p.late, p.missout]);
     const body = [head, ...rows].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob(["﻿" + body], { type: "text/csv;charset=utf-8" }));
@@ -222,7 +221,7 @@ function Loaded({ data, owner, onPublish, onReload }: { data: Data; owner: boole
               <tr>
                 <th>Nhân viên</th><th>Cơ sở</th><th className="text-right">Thực nhận</th><th className="text-right">Thưởng</th><th className="text-right">Phạt</th>
                 <th className="text-right">Giờ công</th><th className="text-right">Ca</th><th className="text-right">Đúng giờ</th><th className="text-right">Muộn</th>
-                <th className="text-right">Quên CO</th><th className="text-right">Ca chốt</th><th className="text-right">Thất thoát</th>
+                <th className="text-right">Quên CO</th>
               </tr>
             </thead>
             <tbody>
@@ -238,8 +237,6 @@ function Loaded({ data, owner, onPublish, onReload }: { data: Data; owner: boole
                   <td className="text-right tabular-nums">{p.ontimePct == null ? "—" : `${p.ontimePct.toLocaleString("vi-VN")}%`}</td>
                   <td className="text-right tabular-nums">{p.late || ""}</td>
                   <td className="text-right tabular-nums">{p.missout || ""}</td>
-                  <td className="text-right tabular-nums">{p.closings || ""}</td>
-                  <td className="text-right tabular-nums text-danger">{p.loss ? vnd(p.loss) : ""}</td>
                 </tr>
               ))}
             </tbody>
@@ -247,8 +244,7 @@ function Loaded({ data, owner, onPublish, onReload }: { data: Data; owner: boole
         </div>
       </details>
       <p className="text-[11px] text-ink/50">
-        Lương = tổng thực nhận các bảng lương trong năm (tháng chưa có bảng lương chưa tính). Đúng giờ: từ 20 ca trở lên. Thu ngân chuẩn nhất: chốt từ 10 ca trở lên.
-        Thất thoát: phần thiếu két của các ngày lệch tiền, chia theo ca người chốt.
+        Lương = tổng thực nhận các bảng lương trong năm (tháng chưa có bảng lương chưa tính). Đúng giờ: từ 20 ca trở lên.
       </p>
     </div>
   );

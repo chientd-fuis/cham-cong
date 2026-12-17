@@ -14,28 +14,23 @@ import { DeviceActions } from "../../devices/DeviceActions";
 import { probationAction, setDevicePolicy, setPayTerms, setStaffPerms, setWage, updateEmployee } from "../../../actions/people";
 import { OFFICIAL_WAGE, PROBATION_WAGE, probationConfig, probationEnd, probationShifts, TRIAL_SHIFTS } from "@/lib/probation";
 import { STAFF_PERMS } from "@/lib/permissions";
-import TransferAccount from "./TransferAccount";
 import LoginAccountCard from "./LoginAccountCard";
-import { can } from "@/lib/permissions";
-import { isLocalEmail, suggestUsername } from "@/lib/password";
+import { suggestUsername } from "@/lib/password";
 
 export const dynamic = "force-dynamic";
 
-export default async function EmployeeDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ transferred?: string }> }) {
+export default async function EmployeeDetail({ params }: { params: Promise<{ id: string }> }) {
   const admin = await requireAdmin();
   const { id } = await params;
-  const { transferred } = await searchParams;
   const u = await User.findById(id).lean().catch(() => null);
   const settings = await getSettings();
   const privacyVersion = settings.privacyVersion ?? 0;
   if (!u) notFound();
-  const [stores, devices, wages, logs, others, salaries] = await Promise.all([
+  const [stores, devices, wages, logs, salaries] = await Promise.all([
     Store.find().sort({ name: 1 }).lean(),
     Device.find({ userId: u._id }).sort({ lastSeenAt: -1 }).lean(),
     WageHistory.find({ userId: u._id }).sort({ effectiveFrom: -1 }).lean(),
     LoginLog.find({ userId: u._id }).sort({ createdAt: -1 }).limit(20).lean(),
-    // ứng viên Gmail mới: tài khoản mới đăng nhập / chờ duyệt lên đầu
-    User.find({ _id: { $ne: u._id } }).select("email name googleName status createdAt").sort({ createdAt: -1 }).limit(300).lean(),
     SalaryHistory.find({ userId: u._id }).sort({ effectiveMonth: -1, createdAt: -1 }).lean(),
   ]);
   // thâm niên: ngày bắt đầu sớm nhất (vào làm / ngày đi làm đầu tiên đã lưu / chấm công sớm nhất còn lại)
@@ -59,7 +54,7 @@ export default async function EmployeeDetail({ params, searchParams }: { params:
     monthMap.set(m._id, { hours: (prev?.hours ?? 0) + m.hours, days: (prev?.days ?? 0) + m.days.length, shifts: (prev?.shifts ?? 0) + m.shifts, archived: false }); // còn lượt chi tiết → mở được bảng chấm công
   }
   // Tổng kết lương (quyền xem / sửa lương): từ các dòng bảng lương của nhân viên
-  const seePay = admin.kind === "OWNER" || can(admin, "employees.pay");
+  const seePay = true;
   const payItems = seePay
     ? await PayrollItem.find({ userId: u._id }).select("payrollId month basePay allowance totalBonus totalPenalty advance netPay totalHours paidAt").lean()
     : [];
@@ -88,18 +83,13 @@ export default async function EmployeeDetail({ params, searchParams }: { params:
         probationConfig(),
       ])
     : [0, null, { monthOn: true, trialHalf: true }];
-  const rank = (st: string) => (st === "NEW" ? 0 : st === "PENDING" ? 1 : st === "REJECTED" ? 2 : 3);
-  const candidates = others
-    .sort((a, b) => rank(a.status) - rank(b.status))
-    .map((o) => ({ id: String(o._id), email: o.email, name: o.name || o.googleName || "", status: o.status }));
   const acc = decrypt(u.bankAccountEnc);
   return (
     <>
-      <PageTitle sub={u.noLogin ? "Không có tài khoản đăng nhập (admin tạo để nhập chấm công / tính lương)" : isLocalEmail(u.email) ? `Tên đăng nhập: ${u.username ?? "—"} · chưa gắn Gmail` : u.email}>
+      <PageTitle sub={u.noLogin ? "Không có tài khoản đăng nhập (admin tạo để nhập chấm công / tính lương)" : `Tên đăng nhập: ${u.username ?? "—"}`}>
         <Link href="/admin/employees" className="text-sm font-normal underline">Nhân viên</Link> / {u.name}
         {u.status === "INACTIVE" && <span className="ml-2 inline-block rounded-full bg-mute-bg px-2.5 py-0.5 align-middle text-sm font-semibold text-mute-fg ring-1 ring-mute-line">Đã nghỉ việc</span>}
       </PageTitle>
-      {transferred && <Alert tone="green">Đã chuyển toàn bộ dữ liệu từ tài khoản Gmail cũ sang {u.email} và xoá tài khoản cũ.</Alert>}
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Thông tin cơ bản">
           <div className="mb-3 flex items-center gap-3">
@@ -193,7 +183,7 @@ export default async function EmployeeDetail({ params, searchParams }: { params:
                 {probCfg.monthOn
                   ? `Hết tháng thử việc → hỏi admin áp dụng lương ${vnd(OFFICIAL_WAGE)}/giờ (Đồng ý / Chưa – gia hạn 1 tháng).`
                   : `Không có tháng thử việc: được nhận sau 3 ca là lên chính thức ${vnd(OFFICIAL_WAGE)}/giờ.`}{" "}
-                Đang thử việc: không dùng Chốt ca / Nhận hàng / Tồn kho, app màu hồng tím.
+                Đang thử việc: app màu hồng tím.
               </p>
               <div className="flex flex-wrap items-end gap-2">
                 <ActionForm action={probationAction} submitLabel="Chuyển chính thức" variant="secondary" successText="Đã chuyển chính thức" className="flex items-end gap-2">
@@ -401,19 +391,15 @@ export default async function EmployeeDetail({ params, searchParams }: { params:
           <Card title="🔑 Tài khoản đăng nhập">
             <LoginAccountCard
               userId={String(u._id)}
-              gmail={isLocalEmail(u.email) ? null : u.email}
               username={u.username ?? null}
               suggested={suggestUsername(u.email, u.name || u.googleName)}
               mustChange={!!u.mustChangePassword}
               locked={!!u.pwLockUntil && new Date(u.pwLockUntil).getTime() > Date.now()}
-              canEdit={can(admin, "employees.edit")}
+              canEdit
               appUrl={process.env.NEXTAUTH_URL ?? ""}
             />
           </Card>
         )}
-        <Card title="Chuyển sang tài khoản Gmail mới">
-          <TransferAccount fromId={String(u._id)} fromEmail={u.email} fromName={u.name || u.googleName || u.email} candidates={candidates} />
-        </Card>
       </div>
     </>
   );

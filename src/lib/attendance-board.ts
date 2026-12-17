@@ -9,9 +9,9 @@ export type BoardTpl = { id: string; name: string; startTime: string; endTime: s
 /** storeId: ca ở cơ sở KHÁC (Lịch của tôi – được xếp đi hỗ trợ) → xếp vào hàng ca gần giờ nhất, gắn tag "away" */
 export type BoardAssign = { id: string; userId: string; tplId: string; date: string; startTime: string; endTime: string; storeId?: string };
 
-/** Tên cơ sở viết tắt: "TBS Văn Phú" → "VP", "TBS Đô Nghĩa" → "ĐN", "Tiệm Bơ Sầu Geleximco" → "GE" (1 chữ → 2 ký tự đầu). */
+/** Tên cơ sở viết tắt: "DH Văn Phú" → "VP", "TBS Đô Nghĩa" → "ĐN", "Durian House Geleximco" → "GE" (1 chữ → 2 ký tự đầu). */
 export function storeAbbr(name?: string | null) {
-  const rest = (name ?? "").normalize("NFC").replace(/^\s*(tbs|tiệm\s+bơ\s+sầu)\s*/i, "").trim();
+  const rest = (name ?? "").normalize("NFC").replace(/^\s*(tbs|dh|durian\s+house|tiệm\s+bơ\s+sầu)\s*/i, "").trim();
   const words = rest.split(/[\s\-_.]+/).filter(Boolean);
   if (!words.length) return "?";
   if (words.length === 1) return words[0].slice(0, 2).toUpperCase();

@@ -17,7 +17,7 @@ test("Cài đặt AI: thiếu khoá → dùng mặc định; giữ giá trị đ
   assert.deepEqual(s.features.ask, { enabled: false, limit: 5, model: "gemini-2.5-flash-lite", roles: { admin: true, manager: false, staff: false } });
   assert.equal(s.features.assistant.enabled, true);
   assert.equal(s.assistant.rules, "Đến sớm 5 phút");
-  assert.ok(s.assistant.closing.length > 20);
+  assert.ok(s.assistant.attendance.length > 20);
 });
 
 test("bật/tắt AI theo role: mặc định bật cho role có dùng, tắt được từng role, Admin Tổng / hệ thống luôn được", async () => {

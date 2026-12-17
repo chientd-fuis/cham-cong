@@ -15,15 +15,15 @@ import { weekdayVi } from "@/lib/time";
 
 type Look = { ch: string; bg: string; fg: string; label: string };
 const L = {
-  ok: { ch: "✓", bg: "#18783c", fg: "#fff", label: "Đã duyệt – sắp làm" },
+  ok: { ch: "✓", bg: "#2e7d32", fg: "#fff", label: "Đã duyệt – sắp làm" },
   wait: { ch: "?", bg: "#ffe8cc", fg: "#9a3d00", label: "Chờ duyệt" },
   done: { ch: "✓", bg: "#8fc4a0", fg: "#fff", label: "Đã làm" },
   miss: { ch: "Ø", bg: "#6e6a66", fg: "#fff", label: "Bỏ ca" },
   extra: { ch: "+", bg: "#1d63d6", fg: "#fff", label: "Làm thêm (không có lịch)" },
-  sup: { ch: "VP", bg: "#18783c", fg: "#fff", label: "Hỗ trợ cơ sở khác (tên viết tắt)" },
+  sup: { ch: "VP", bg: "#2e7d32", fg: "#fff", label: "Hỗ trợ cơ sở khác (tên viết tắt)" },
 } satisfies Record<string, Look>;
 const TINT = {
-  late: { bg: "#f5c518", fg: "#542424", label: "Đi muộn" },
+  late: { bg: "#f5c518", fg: "#1f3a24", label: "Đi muộn" },
   early: { bg: "#f08a24", fg: "#3b1a00", label: "Về sớm" },
   out: { bg: "#c81e1e", fg: "#fff", label: "Quên check-out" },
 };

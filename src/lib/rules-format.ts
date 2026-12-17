@@ -49,7 +49,7 @@ export const RULES_TEMPLATE = `# NỘI QUY CỬA HÀNG TIỆM BƠ SẦU
 4. **Điện thoại:** không dùng điện thoại cá nhân khi đang pha chế / phục vụ. Chỉ dùng khi nghỉ hoặc có việc gấp (báo quản lý).
 5. **Vệ sinh an toàn thực phẩm:** rửa tay trước khi pha chế, dùng găng tay khi xử lý sầu riêng & topping, lau dọn quầy sau mỗi đơn.
 6. **Bảo quản nguyên liệu:** làm đúng quy trình bảo quản, ghi ngày mở lên hộp / chai. Nguyên liệu có dấu hiệu hỏng → **ngừng dùng ngay** và báo quản lý.
-7. **Tiền & két:** nhận – trả tiền rõ ràng, không để tiền ngoài két. Mọi khoản chi từ két phải có ghi chú. Cuối ca **chốt ca trên app** đầy đủ, đúng số.
+7. **Chấm công:** CHECK-IN khi đến, CHECK-OUT khi về **trên app**, đúng giờ ca đã xếp. Quên chấm → gửi yêu cầu điều chỉnh ngay trong ngày.
 8. **Đổi ca / nghỉ ca:** báo trước ít nhất **24 giờ**, nhờ người làm hộ hoặc đổi ca **trên app** và chờ admin duyệt. Nghỉ không báo: phạt theo quy định.
 9. **Tài sản quán:** giữ gìn máy móc, dụng cụ. Làm hỏng / mất do lỗi cá nhân phải báo ngay và bồi thường theo quy định.
 10. **Bảo mật & tôn trọng:** không chia sẻ công thức, giá nhập, thông tin khách và đồng nghiệp ra ngoài. Tôn trọng, hỗ trợ đồng nghiệp.

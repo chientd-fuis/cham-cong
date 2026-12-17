@@ -3,7 +3,7 @@ const ITEMS = [
   { ic: "📷", what: "Ảnh khuôn mặt lúc chấm công", why: "Xác nhận đúng người" },
   { ic: "📍", what: "Vị trí GPS / mạng WiFi lúc bấm chấm công", why: "Xác nhận bạn đang ở quán – không theo dõi ngoài lúc bấm" },
   { ic: "📱", what: "Thiết bị (mã máy, trình duyệt, IP)", why: "Chặn chấm công hộ trên máy khác" },
-  { ic: "👤", what: "Họ tên, SĐT, Gmail", why: "Liên hệ, xếp ca, thông báo" },
+  { ic: "👤", what: "Họ tên, SĐT, tên đăng nhập", why: "Liên hệ, xếp ca, thông báo" },
   { ic: "💳", what: "Số tài khoản ngân hàng (được mã hoá)", why: "Chuyển lương" },
 ];
 

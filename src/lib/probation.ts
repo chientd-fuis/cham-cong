@@ -6,11 +6,11 @@ import { DEFAULT_TZ, localDate, localTime, viDate, weekdayVi } from "./time";
 import { computeFields, isMonthLocked, payStoreOf, storeTz } from "./attendance";
 import { requestChatId, requestKindOn } from "./request-notify";
 import { sendTelegramText, telegramConfigured } from "./telegram";
-import { APPROVE_PERM, responsibleAdminNames } from "./admin-stores";
+import { responsibleAdminNames } from "./admin-stores";
 
 /**
  * Nhân viên THỬ VIỆC.
- *  - Lương mặc định 20.000đ/giờ. Không dùng Chốt ca, Nhận hàng, Tồn kho; app nhân viên màu hồng tím.
+ *  - Lương mặc định 20.000đ/giờ. app nhân viên màu hồng tím.
  *  - 3 CA THỬ VIỆC: 3 lượt chấm công đầu tiên (đã check-out) tính 50% giờ công (Cài đặt: probationTrialHalf, mặc định bật),
  *    nhân viên thấy "Ca thử việc". Xong ca thứ 3 → gửi admin cơ sở: Nhận / Không nhận (ProbationRequest TRIAL).
  *      · Nhận: làm tiếp; tắt "tháng thử việc" → lên chính thức 22k/h luôn (từ ca thứ 4).
@@ -155,8 +155,8 @@ export async function notifyProbation(requestId: string) {
     if (!store) return;
     const chatId = await requestChatId(store); // nhóm yêu cầu (không gửi nhóm chấm công nữa)
     if (!chatId) return;
-    const admins = await responsibleAdminNames(r.storeId, APPROVE_PERM.probation);
-    const head = [`🏪 Cơ sở: ${store.name.replace(/^TBS\s+/i, "")}`, `👤 Nhân viên: ${u?.name || u?.email || "?"}`];
+    const admins = await responsibleAdminNames(r.storeId);
+    const head = [`🏪 Cơ sở: ${store.name.replace(/^(?:Durian House|DH)\s+/i, "")}`, `👤 Nhân viên: ${u?.name || u?.email || "?"}`];
     const text =
       r.kind === "TRIAL"
         ? [

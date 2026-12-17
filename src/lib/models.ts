@@ -10,8 +10,11 @@ function getModel<T>(name: string, schema: Schema<T>): Model<T> {
 const SettingsSchema = new Schema(
   {
     key: { type: String, default: "main", unique: true },
-    adminPasswordHash: { type: String, default: "" },
-    adminPasswordChangedAt: Date,
+    // Admin Tổng: mật khẩu đổi trong app (scrypt). Trống → dùng OWNER_PASSWORD trong env
+    ownerPasswordHash: { type: String, default: "" },
+    ownerPasswordChangedAt: Date,
+    ownerPwFails: { type: Number, default: 0 },
+    ownerPwLockUntil: Date,
     adminSessionVersion: { type: Number, default: 1 },
     googleRefreshTokenEnc: { type: String, default: "" },
     googleAccountEmail: { type: String, default: "" },
@@ -28,35 +31,20 @@ const SettingsSchema = new Schema(
     faceMatchThreshold: { type: Number, default: 0.5 },
     maxGpsAccuracyM: { type: Number, default: 100 },
     adminSessionDays: { type: Number, default: 7 },
-    // Tài chính: nhóm Telegram "Quản lý doanh thu" (ảnh bill chi phí + báo cáo) – trống → TELEGRAM_FINANCE_CHAT_ID
-    financeChatId: { type: String, default: "" },
-    // nhóm Telegram nhận YÊU CẦU chờ admin xác nhận (lib/request-notify.ts) – trống → TELEGRAM_REQUEST_CHAT_ID → nhóm chấm công cơ sở
+    // nhóm Telegram nhận YÊU CẦU chờ admin xác nhận (lib/request-notify.ts) – trống → nhóm chấm công cơ sở
     requestChatId: { type: String, default: "" },
     // loại yêu cầu TẮT báo Telegram (REQUEST_KINDS trong lib/request-notify.ts) – mặc định rỗng = báo tất cả
     requestNotifyOff: { type: [String], default: [] },
-    // bù doanh thu (lib/revenue-gap.ts): tạo yêu cầu phạt khi ngày THIẾU tiền từ mức này (đ)
-    revenueGapMin: { type: Number, default: 10000 },
-    revenueGapOn: { type: Boolean, default: true },
-    // đọc ảnh bằng AI TẮT ở các màn này (lib/ai-photo.ts): closing | receive | return | stock – mặc định bật hết
-    aiPhotoOff: { type: [String], default: [] },
     // ảnh chấm công: Drive lỗi → lưu tạm vào DB (PendingPhoto) chờ cron đẩy lại. Tắt → chỉ đẩy thẳng Drive, ảnh gốc vẫn gửi Telegram
     photoTempDb: { type: Boolean, default: true },
-    financeReportDaily: { type: Boolean, default: true },
-    financeReportWeekly: { type: Boolean, default: true },
-    financeReportMonthly: { type: Boolean, default: true },
-    financeAiComment: { type: Boolean, default: true }, // Gemini viết nhận xét trong báo cáo
     // Cài đặt AI (lib/ai.ts): bật/tắt + giới hạn từng chức năng, ngân sách token, nội dung Trợ lý cửa hàng
     ai: { type: Schema.Types.Mixed, default: {} },
     autoCleanup: { type: Boolean, default: false }, // tự dọn dữ liệu rác mỗi tháng (cron)
-    // Nhận hàng: danh mục nguyên liệu dạng chữ (lib/goods.ts) – trống → danh mục mặc định
-    goodsCatalog: { type: String, default: "" },
-    goodsEnabled: { type: Boolean, default: true }, // Admin Tổng bật / tắt cả chức năng Nhận hàng
-    stockEnabled: { type: Boolean, default: false }, // Tồn kho (kiểm kho) – mặc định tắt
-    // App nhân viên cho Gmail admin (có hồ sơ nhân viên): mặc định chặn – đăng nhập luôn vào trang quản lý
+    // App nhân viên cho tài khoản admin (có hồ sơ nhân viên): mặc định chặn – đăng nhập luôn vào trang quản lý
     adminUserApp: { type: Boolean, default: false }, // admin (AdminAccount) được vào app nhân viên
     ownerUserApp: { type: Boolean, default: false }, // Admin Tổng được vào app nhân viên
-    // Đăng nhập bằng tên đăng nhập / mật khẩu: nhân viên được tự tạo (đăng ký mới / tự thêm ở Tài khoản). Mặc định tắt → chỉ admin tạo.
-    userSelfPassword: { type: Boolean, default: false },
+    // Nhân viên tự đăng ký tài khoản (tên đăng nhập / mật khẩu) ở trang đăng nhập. Mặc định bật; tắt → chỉ admin tạo.
+    userSelfPassword: { type: Boolean, default: true },
     // Giờ cấm check-in (lib/auto-checkout.ts checkinLock): mặc định bật, 01:00–06:00 giờ cơ sở
     quietCheckinOn: { type: Boolean, default: true },
     quietCheckinFrom: { type: String, default: "01:00" },
@@ -113,18 +101,7 @@ const StoreSchema = new Schema(
     wifiIps: { type: [String], default: [] }, // IP public của WiFi quán (IPv4 / dải IPv6 /64)
     timezone: { type: String, default: "Asia/Ho_Chi_Minh" },
     driveFolderId: { type: String, default: "" },
-    telegramChatId: { type: String, default: "" }, // nhóm Telegram nhận ảnh chốt ca (trống → dùng TELEGRAM_CHAT_ID)
-    telegramGoodsChatId: { type: String, default: "" }, // nhóm nhận hàng / tồn kho (trống → TELEGRAM_GOODS_CHAT_ID → nhóm chốt ca)
-    telegramAttendanceChatId: { type: String, default: "" }, // nhóm chấm công: báo check-in/out (trống → TELEGRAM_ATTENDANCE_CHAT_ID)
-    // Google Sheet doanh thu (template: Ngày | DT | Tài khoản | Tiền mặt | CP trong két | Shopee | Chênh lệch | DT thực tế | Ghi chú)
-    revenueSheetId: { type: String, default: "" },
-    revenueTabPattern: { type: String, default: "T{m}" }, // tên tab theo tháng: {m} {mm} {yyyy}
-    revenueFirstRow: { type: Number, default: 3 }, // dòng của ngày 1
-    // mẫu cột: GRAB_COL (B–G + ghi chú J, mặc định cơ sở mới) | LEGACY (B–F, Grab gộp Shopee, ghi chú I)
-    revenueSheetLayout: { type: String, enum: ["GRAB_COL", "LEGACY"], default: "GRAB_COL" },
-    // % phí sàn trừ vào doanh thu khi tính lãi lỗ
-    grabFeePct: { type: Number, default: 0 },
-    shopeeFeePct: { type: Number, default: 0 },
+    telegramAttendanceChatId: { type: String, default: "" }, // nhóm chấm công: báo check-in/out (trống → không gửi)
     // Tự động check-out khi hết ca tối (lib/auto-checkout.ts): nhân viên còn đang trong ca lúc autoCheckoutTime → hệ thống check-out
     // đúng giờ đó + báo nhóm chấm công. Bật / tắt riêng từng cơ sở ở Cài đặt → Cấu hình chấm công.
     autoCheckoutOn: { type: Boolean, default: false },
@@ -152,9 +129,9 @@ const UserSchema = new Schema(
     payType: { type: String, enum: ["HOURLY", "FULLTIME"], default: "HOURLY" },
     monthlySalary: { type: Number, default: 0 },
     paidLeaveDays: { type: Number, default: 0 }, // full-time: số ngày nghỉ có lương / tháng
-    // hồ sơ nhân viên của 1 admin (cùng Gmail) – để admin có dòng trong bảng lương
+    // hồ sơ nhân viên của 1 admin (cùng tài khoản) – để admin có dòng trong bảng lương
     adminStaff: { type: Boolean, default: false },
-    // Thử việc (lib/probation.ts): lương 20k/h, không Chốt ca / Nhận hàng / Tồn kho, app màu hồng tím.
+    // Thử việc (lib/probation.ts): lương 20k/h, app màu hồng tím.
     //  · 3 ca đầu = ca thử việc (50% giờ công) → gửi admin Nhận / Không nhận (ProbationRequest TRIAL)
     //  · hết 1 tháng thử việc (Cài đặt bật) → gửi admin "áp dụng lương 22k?" (ProbationRequest MONTH)
     probation: { type: Boolean, default: false },
@@ -179,9 +156,9 @@ const UserSchema = new Schema(
     privacyVersion: { type: Number, default: 0 },
     privacyConsentAt: Date,
     // quyền quản lý admin cấp cho nhân viên (lib/permissions.ts): schedule | bonus | cover
-    // nhân viên admin tự tạo, không có Gmail đăng nhập (VD đã nghỉ việc – để nhập chấm công / tính lương tháng cũ)
+    // nhân viên admin tự tạo, không có tài khoản đăng nhập (VD đã nghỉ việc – để nhập chấm công / tính lương tháng cũ)
     noLogin: { type: Boolean, default: false },
-    // Đăng nhập bằng tên đăng nhập / mật khẩu (lib/password.ts) – song song Gmail, cùng 1 hồ sơ
+    // Đăng nhập bằng tên đăng nhập / mật khẩu (lib/password.ts)
     username: { type: String, lowercase: true, trim: true, unique: true, sparse: true },
     passwordHash: String, // scrypt – không xem lại được
     mustChangePassword: { type: Boolean, default: false }, // mật khẩu tạm admin cấp → bắt đổi lần đầu
@@ -543,180 +520,6 @@ const ProbationRequestSchema = new Schema(
 );
 export const ProbationRequest = getModel("ProbationRequest", ProbationRequestSchema);
 
-/**
- * BÙ DOANH THU (lib/revenue-gap.ts): 1 bản ghi / cơ sở / ngày khi THIẾU tiền (thực thu < DT máy).
- * Tự tạo / cập nhật mỗi khi chốt ca, admin sửa DT máy, hoặc import DT máy từ KiotViet. Admin duyệt → ghi phạt từng ca.
- */
-const RevenueGapSchema = new Schema(
-  {
-    storeId: { type: Schema.Types.ObjectId, ref: "Store", required: true },
-    date: { type: String, required: true },
-    month: { type: String, required: true },
-    status: { type: String, enum: ["PENDING", "APPROVED", "REJECTED"], default: "PENDING" },
-    dt: Number, // DT máy của ca cuối đã chốt
-    real: Number, // thực thu (TM + TK + thu chi + Grab + Shopee)
-    total: Number, // lệch cả ngày = thực thu − DT máy (âm = thiếu)
-    lastShift: String,
-    // chia lệch theo ca: calc = tự tính từ số luỹ kế, note = theo ghi chú nhân viên, rest = phần còn lại dồn vào ca cuối
-    parts: [{ closingId: Schema.Types.ObjectId, shiftName: String, userId: Schema.Types.ObjectId, name: String, amount: Number, source: String, quote: String }],
-    // ghi chú cần biết: unpaid = đơn chưa thanh toán, note = ghi chú ca, cp = thu chi
-    notes: [{ shiftName: String, kind: String, text: String }],
-    notifiedAt: Date,
-    notifiedTotal: Number,
-    decidedBy: String,
-    decidedAt: Date,
-    reply: String,
-    penalties: [{ userId: Schema.Types.ObjectId, name: String, amount: Number, shiftName: String }],
-    // số đổi sau khi đã duyệt (VD import lại DT máy) – để admin biết, không tự mở lại
-    totalAfterDecision: Number,
-    lockedAt: Date,
-  },
-  { timestamps: true },
-);
-RevenueGapSchema.index({ storeId: 1, date: 1 }, { unique: true });
-RevenueGapSchema.index({ status: 1 });
-export const RevenueGap = getModel("RevenueGap", RevenueGapSchema);
-
-/**
- * ĐƠN CHƯA THANH TOÁN (lib/unpaid-order.ts): ghi chú chốt ca có "25k chưa TT", "chưa thanh toán 25k"… → 1 bản ghi / lượt chốt ca.
- *  OPEN      = cảnh báo admin: xác nhận khách đã chuyển chưa
- *  ESCALATED = quá 2 ngày chưa xác nhận → yêu cầu phạt bù doanh thu (khách không trả) chờ duyệt
- *  PAID = khách đã trả · DISMISSED = không phải đơn nợ · PENALIZED = đã ghi phạt · WAIVED = không phạt
- */
-const UnpaidOrderSchema = new Schema(
-  {
-    closingId: { type: Schema.Types.ObjectId, ref: "ShiftClosing", required: true, unique: true },
-    storeId: { type: Schema.Types.ObjectId, ref: "Store", required: true },
-    date: { type: String, required: true }, // ngày làm của ca chốt
-    shiftName: String,
-    userId: { type: Schema.Types.ObjectId, ref: "User" }, // người chốt ca
-    name: String,
-    amount: Number, // tổng tiền đọc được (0 = không rõ số)
-    quotes: [String], // các đoạn ghi chú nhắc đơn chưa thanh toán
-    status: { type: String, enum: ["OPEN", "ESCALATED", "PAID", "DISMISSED", "PENALIZED", "WAIVED"], default: "OPEN" },
-    detectedAt: { type: Date, default: () => new Date() },
-    escalatedAt: Date,
-    decidedBy: String,
-    decidedAt: Date,
-    reply: String,
-    penalty: Number,
-  },
-  { timestamps: true },
-);
-UnpaidOrderSchema.index({ status: 1, detectedAt: 1 });
-export const UnpaidOrder = getModel("UnpaidOrder", UnpaidOrderSchema);
-
-/* ---------- Chốt ca: ảnh chụp cuối ca → gửi nhóm Telegram ---------- */
-const ShiftClosingSchema = new Schema(
-  {
-    userId: { type: Schema.Types.ObjectId, ref: "User", index: true }, // admin bổ sung chốt ca có thể không rõ người chốt
-    addedByAdmin: String, // admin nhập bù ca còn thiếu (tên admin)
-    storeId: { type: Schema.Types.ObjectId, ref: "Store", required: true },
-    attendanceId: { type: Schema.Types.ObjectId, ref: "Attendance" },
-    workDate: { type: String, required: true },
-    shiftLabel: String,
-    // thông tin ca đang chốt (snapshot lúc chốt)
-    shiftAssignmentId: { type: Schema.Types.ObjectId, ref: "ShiftAssignment" },
-    shiftName: String,
-    shiftStart: String, // HH:mm
-    shiftEnd: String,
-    checkInAt: Date,
-    checkOutAt: Date,
-    coworkers: [String], // những người cùng ca (đã duyệt)
-    employeeName: String,
-    employeePhone: String,
-    note: String,
-    lat: Number,
-    lng: Number,
-    distanceM: Number,
-    deviceId: String,
-    photos: [{ driveId: String, pendingId: { type: Schema.Types.ObjectId, ref: "PendingPhoto" } }],
-    photosPurgedAt: Date, // ảnh đã bị xoá khi dọn dữ liệu cũ
-    telegram: {
-      status: { type: String, enum: ["PENDING", "SENT", "FAILED", "DISABLED"], default: "PENDING" },
-      chatId: String,
-      messageIds: [Number],
-      error: String,
-      attempts: { type: Number, default: 0 },
-      sentAt: Date,
-    },
-    webhook: { status: String, error: String },
-    // doanh thu ca (nhân viên xác nhận / sửa sau khi bot đọc ảnh)
-    revenue: { dt: Number, tm: Number, tk: Number, cp: Number, grab: Number, shopee: Number },
-    // nội dung nhân viên gõ ở từng ô (VD thu chi "30k sữa chua + 20k ship") – hiển thị lại / gửi Telegram
-    revenueInput: { dt: String, tm: String, tk: String, cp: String, grab: String, shopee: String },
-    // số TỔNG nhân viên tự cộng ghi trên tờ chốt ca (để kiểm tra cộng đúng chưa = TM+TK+Thu chi+Grab+Shopee)
-    staffTotal: Number,
-    // NV tích "Tiền mặt đã gồm tiền két" → số đã trừ khỏi revenue.tm (revenueInput.tm vẫn là số đếm gốc)
-    cashFloat: Number,
-    // dư ≈ tiền két mà NV xác nhận Tiền mặt KHÔNG gồm két (đã được cảnh báo)
-    ketDeclined: Boolean,
-    ocr: {
-      status: { type: String, enum: ["NONE", "OK", "FAILED"], default: "NONE" },
-      values: { dt: Number, tm: Number, tk: Number, cp: Number, grab: Number, shopee: Number }, // bot đọc được (để so với số nhân viên sửa)
-      error: String,
-    },
-    isDayEnd: { type: Boolean, default: false }, // ca cuối ngày → ghi Google Sheet
-    // DT máy lấy từ file KiotViet (Chốt ca → Import doanh thu máy): lúc import, ai import, số cũ nhân viên nhập
-    dtImport: { at: Date, by: String, prev: Number, file: String },
-    revenueEditedBy: String, // admin sửa số liệu
-    revenueEditedByOwner: Boolean, // Admin Tổng sửa → admin khác không thấy nhãn "Admin sửa"
-    // Đếm tiền: tiền mặt đếm thực tế khác chốt ca → sửa tiền mặt ca cuối ngày + cảnh báo (mọi admin thấy)
-    cashMismatch: {
-      diff: Number, // thực tế − chốt ca gốc: âm = thiếu, dương = thừa
-      original: Number, // tiền mặt (luỹ kế) nhân viên chốt ban đầu
-      at: Date,
-      by: String,
-    },
-    // nhập từ Google Sheet tháng cũ (Chốt ca → Import từ Google Sheet) – 1 lượt "Tối" / ngày
-    imported: {
-      source: String, // "SHEET"
-      tab: String, // tên tab, VD "T10-26"
-      at: Date,
-      by: String,
-      noCashbook: Boolean, // tiền đã lấy rồi → không đưa tiền mặt / tài khoản vào Sổ quỹ (vẫn tính doanh thu, lãi lỗ)
-    },
-    editCount: { type: Number, default: 0 }, // số lần nhân viên chốt lại (cập nhật) ca này
-    lastEditedAt: Date,
-  },
-  { timestamps: true },
-);
-ShiftClosingSchema.index({ storeId: 1, createdAt: -1 });
-ShiftClosingSchema.index({ storeId: 1, workDate: 1, shiftName: 1 }); // 1 ca chỉ 1 bản ghi
-ShiftClosingSchema.index({ "telegram.status": 1 });
-/* ---------- Doanh thu theo ngày (cộng các lượt chốt ca) + trạng thái ghi Google Sheet ---------- */
-const DayRevenueSchema = new Schema(
-  {
-    storeId: { type: Schema.Types.ObjectId, ref: "Store", required: true },
-    date: { type: String, required: true }, // YYYY-MM-DD
-    month: { type: String, required: true },
-    dt: { type: Number, default: 0 },
-    tk: { type: Number, default: 0 },
-    tm: { type: Number, default: 0 },
-    cp: { type: Number, default: 0 },
-    grab: { type: Number, default: 0 },
-    shopee: { type: Number, default: 0 },
-    closings: { type: Number, default: 0 },
-    lastShift: String, // ca quyết định doanh thu ngày (Tối; chưa chốt Tối → ca gần nhất)
-    dtMissing: Boolean, // ca đó chưa có DT máy
-    calcVersion: Number, // 2 = luỹ kế
-    note: String,
-    sheet: {
-      status: { type: String, enum: ["PENDING", "SENT", "FAILED", "DISABLED", "MANUAL"], default: "PENDING" }, // MANUAL = admin sửa → chờ bấm "Ghi lại sheet" (cron không tự ghi)
-      error: String,
-      range: String,
-      attempts: { type: Number, default: 0 },
-      syncedAt: Date,
-    },
-  },
-  { timestamps: true },
-);
-DayRevenueSchema.index({ storeId: 1, date: 1 }, { unique: true });
-DayRevenueSchema.index({ "sheet.status": 1, date: 1 });
-export const DayRevenue = getModel("DayRevenue", DayRevenueSchema);
-
-export const ShiftClosing = getModel("ShiftClosing", ShiftClosingSchema);
-
 /* ---------- Ảnh chờ upload Drive (khi mất kết nối) ---------- */
 const PendingPhotoSchema = new Schema({
   data: { type: Buffer, required: true },
@@ -779,104 +582,8 @@ const UserNoticeSchema = new Schema(
 UserNoticeSchema.index({ userId: 1, readAt: 1, createdAt: -1 });
 export const UserNotice = getModel("UserNotice", UserNoticeSchema);
 
-/* ---------- Nhận hàng: đồ / nguyên liệu các cơ sở nhận mỗi ngày ---------- */
-const GoodsReceiptSchema = new Schema(
-  {
-    // RECEIVE = nhận hàng · RETURN = trả hàng (trừ vào hàng nhập) · STOCK = kiểm kho (số còn tồn cuối ngày)
-    kind: { type: String, enum: ["RECEIVE", "RETURN", "STOCK"], default: "RECEIVE" },
-    reason: String, // trả hàng: lý do (Hỏng / hư, Hết hạn, Giao nhầm…)
-    storeId: { type: Schema.Types.ObjectId, ref: "Store", required: true },
-    date: { type: String, required: true }, // ngày nhận YYYY-MM-DD
-    month: { type: String, required: true },
-    items: { type: [{ _id: false, name: String, qty: Number, unit: String }], default: [] },
-    note: String,
-    raw: String, // nguyên văn tin nhắn / chữ gõ
-    sender: String, // người báo trong ảnh nhóm chat
-    source: { type: String, enum: ["TEXT", "PHOTO", "MANUAL"], default: "TEXT" },
-    byUserId: { type: Schema.Types.ObjectId, ref: "User" },
-    byName: String,
-    byAdmin: { type: Boolean, default: false },
-    telegram: { status: { type: String, enum: ["PENDING", "SENT", "FAILED", "DISABLED", "SKIPPED"], default: "PENDING" }, messageId: Number, error: String },
-  },
-  { timestamps: true },
-);
-GoodsReceiptSchema.index({ storeId: 1, date: -1 });
-GoodsReceiptSchema.index({ kind: 1, storeId: 1, date: -1 });
-GoodsReceiptSchema.index({ month: 1, date: -1 });
-export type GoodsReceiptDoc = InferSchemaType<typeof GoodsReceiptSchema> & { _id: Types.ObjectId };
-export const GoodsReceipt = getModel("GoodsReceipt", GoodsReceiptSchema);
-
-/* ---------- Danh mục nguyên liệu + lịch sử giá nhập ---------- */
-const GoodsItemSchema = new Schema(
-  {
-    name: { type: String, required: true, unique: true },
-    unit: { type: String, default: "" }, // đơn vị tính giá (hộp, kg…)
-    aliases: { type: [String], default: [] }, // cách gọi tắt: mn, bột na…
-    // giá nhập theo ngày áp dụng: từ 15/11 = 20.000 (trước đó 19.000)
-    prices: { type: [{ _id: false, from: String, price: Number, by: String, at: Date }], default: [] },
-    order: { type: Number, default: 0 },
-    active: { type: Boolean, default: true }, // xoá = ẩn (giữ lịch sử)
-  },
-  { timestamps: true },
-);
-export type GoodsItemDoc = InferSchemaType<typeof GoodsItemSchema> & { _id: Types.ObjectId };
-export const GoodsItemModel = getModel("GoodsItem", GoodsItemSchema);
-
 /* ---------- Tài chính: chi phí (bill), chi phí cố định, nhật ký báo cáo ---------- */
 const ShareSchema = new Schema({ storeId: { type: Schema.Types.ObjectId, ref: "Store" }, pct: Number }, { _id: false });
-const ExpenseSchema = new Schema(
-  {
-    date: { type: String, required: true }, // ngày chi YYYY-MM-DD
-    month: { type: String, required: true },
-    amount: { type: Number, required: true },
-    category: { type: String, required: true },
-    vendor: String, // nơi bán
-    items: String, // chi cho cái gì / các món
-    transferNote: String, // nội dung chuyển khoản (nếu là ảnh CK)
-    kind: { type: String, enum: ["BILL", "TRANSFER"], default: "BILL" },
-    note: String,
-    // STORE = của 1 cơ sở · SHARED = chung, chia cho các cơ sở theo allocation
-    scope: { type: String, enum: ["STORE", "SHARED"], default: "STORE" },
-    storeId: { type: Schema.Types.ObjectId, ref: "Store" },
-    allocation: { type: String, enum: ["REVENUE", "EQUAL", "CUSTOM"], default: "REVENUE" },
-    customShares: [ShareSchema],
-    // OWNER = Admin Tổng trả / chuyển khoản · CASHBOX = lấy tiền két (đã nằm trong "Thu chi" chốt ca → không cộng lại)
-    // ADVANCE = phiếu chi: admin bỏ tiền túi chi trước, cuối kỳ tất toán (settle) → sổ quỹ trừ TM / TK vào ngày tất toán
-    paidFrom: { type: String, enum: ["OWNER", "CASHBOX", "ADVANCE"], default: "OWNER" },
-    // phiếu chi đã tất toán: trả lại admin từ tiền mặt (TM) hay tài khoản (TK), ngày nào (trống = chưa tất toán)
-    settle: { account: { type: String, enum: ["TM", "TK"] }, date: String, by: String },
-    // có tính vào chi phí lãi lỗ không (trống = theo mục: lương/thưởng không tính, còn lại tính)
-    countInCost: Boolean,
-    ocr: { status: { type: String, enum: ["NONE", "OK", "FAILED"], default: "NONE" }, amount: Number, date: String },
-    telegram: { status: { type: String, enum: ["PENDING", "SENT", "FAILED", "DISABLED"], default: "PENDING" }, messageIds: [Number], error: String },
-    createdBy: String,
-    updatedBy: String,
-  },
-  { timestamps: true },
-);
-ExpenseSchema.index({ month: 1, date: 1 });
-ExpenseSchema.index({ date: 1, amount: 1 });
-export type ExpenseDoc = InferSchemaType<typeof ExpenseSchema> & { _id: Types.ObjectId };
-export const Expense = getModel("Expense", ExpenseSchema);
-
-const FixedCostSchema = new Schema(
-  {
-    name: { type: String, required: true }, // VD "Mặt bằng Văn Phú"
-    category: { type: String, required: true },
-    amountPerMonth: { type: Number, required: true },
-    scope: { type: String, enum: ["STORE", "SHARED"], default: "STORE" },
-    storeId: { type: Schema.Types.ObjectId, ref: "Store" },
-    allocation: { type: String, enum: ["REVENUE", "EQUAL", "CUSTOM"], default: "REVENUE" },
-    customShares: [ShareSchema],
-    startMonth: { type: String, required: true }, // YYYY-MM
-    endMonth: String, // trống = đang áp dụng
-    note: String,
-    createdBy: String,
-  },
-  { timestamps: true },
-);
-export type FixedCostDoc = InferSchemaType<typeof FixedCostSchema> & { _id: Types.ObjectId };
-export const FixedCost = getModel("FixedCost", FixedCostSchema);
 
 /** Mỗi báo cáo chỉ gửi 1 lần (key VD "daily:2026-11-08", "weekly:2026-11-02", "monthly:2026-10"). */
 const ReportLogSchema = new Schema({
@@ -931,23 +638,6 @@ BonusPenaltySchema.index({ storeId: 1, month: 1 });
 BonusPenaltySchema.index({ autoKey: 1 }, { unique: true, partialFilterExpression: { autoKey: { $type: "string" } } });
 export const BonusPenalty = getModel("BonusPenalty", BonusPenaltySchema);
 
-/**
- * Menu Doanh thu: đánh dấu đã LẤY doanh thu (tiền) của cơ sở ngày đó – chỉ là đã lấy, CHƯA đếm
- * (khác chức năng đếm tiền mặt ở Sổ quỹ). 1 bản ghi / cơ sở / ngày; bỏ đánh dấu = xoá.
- */
-const RevenuePickupSchema = new Schema(
-  {
-    storeId: { type: Schema.Types.ObjectId, ref: "Store", required: true },
-    date: { type: String, required: true }, // YYYY-MM-DD
-    month: { type: String, required: true },
-    by: String, // tên admin đánh dấu
-  },
-  { timestamps: true },
-);
-RevenuePickupSchema.index({ storeId: 1, date: 1 }, { unique: true });
-RevenuePickupSchema.index({ month: 1 });
-export const RevenuePickup = getModel("RevenuePickup", RevenuePickupSchema);
-
 /** Phạt tự động admin đã xoá (miễn phạt) → không tạo lại. */
 const AutoPenaltyWaiverSchema = new Schema(
   {
@@ -995,7 +685,7 @@ const PayrollItemSchema = new Schema(
     lateCount: { type: Number, default: 0 },
     earlyCount: { type: Number, default: 0 },
     supportHours: { type: Number, default: 0 }, // trong tổng giờ: số giờ đi hỗ trợ cơ sở khác
-    supportNote: String, // VD "TBS Văn Phú 8h"
+    supportNote: String, // VD "DH Văn Phú 8h"
     holidayHours: { type: Number, default: 0 }, // trong tổng giờ: số giờ làm ngày lễ
     holidayExtra: { type: Number, default: 0 }, // tiền cộng thêm do làm ngày lễ (đã gồm trong lương cơ bản)
     holidayNote: String, // VD "Quốc khánh 02/09 8h ×2"
@@ -1066,7 +756,7 @@ const AdminLoginLogSchema = new Schema({
 });
 export const AdminLoginLog = getModel("AdminLoginLog", AdminLoginLogSchema);
 
-/* ---------- Tài khoản admin: đăng nhập bằng Gmail được Admin Tổng thêm / duyệt, phân quyền ---------- */
+/* ---------- Tài khoản admin: tên đăng nhập / mật khẩu do Admin Tổng tạo ---------- */
 const AdminDeviceSchema = new Schema(
   {
     deviceId: { type: String, required: true }, // cookie thiết bị admin (tbs_admin_dev) – chỉ để Admin Tổng xem
@@ -1081,15 +771,17 @@ const AdminDeviceSchema = new Schema(
 );
 const AdminAccountSchema = new Schema(
   {
-    email: { type: String, required: true, unique: true, lowercase: true, trim: true }, // Gmail đăng nhập
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true }, // định danh nội bộ <username>@admin.durianhouse.local
+    username: { type: String, lowercase: true, trim: true, unique: true, sparse: true }, // tên đăng nhập trang quản lý
+    passwordHash: String, // scrypt – không xem lại được
+    passwordChangedAt: Date,
+    pwFails: { type: Number, default: 0 },
+    pwLockUntil: Date,
     name: { type: String, required: true }, // tên hiển thị trong lịch sử thao tác
     status: { type: String, enum: ["PENDING", "ACTIVE", "BLOCKED"], default: "PENDING" },
-    perms: { type: [String], default: [] }, // lib/permissions.ts ADMIN_PERMS
-    // quyền mặc định bật đã được thêm cho tài khoản này (lib/admin-perm-seed.ts) – tắt sau thì không tự bật lại
-    permsSeeded: { type: [String], default: [] },
     // cơ sở quản lý (rỗng = mọi cơ sở) – gắn tên admin chịu trách nhiệm xác nhận yêu cầu của cơ sở (lib/admin-stores.ts), không giới hạn quyền
     storeIds: { type: [Schema.Types.ObjectId], ref: "Store", default: [] },
-    // được vào app nhân viên (cần có hồ sơ nhân viên cùng Gmail). Chưa đặt (bản ghi cũ) → theo Settings.adminUserApp
+    // được vào app nhân viên (cần có hồ sơ nhân viên cùng tài khoản). Chưa đặt (bản ghi cũ) → theo Settings.adminUserApp
     userApp: { type: Boolean },
     devices: { type: [AdminDeviceSchema], default: [] },
     note: String,
@@ -1104,7 +796,7 @@ const AdminAccountSchema = new Schema(
 export type AdminAccountDoc = InferSchemaType<typeof AdminAccountSchema> & { _id: Types.ObjectId };
 export const AdminAccount = getModel("AdminAccount", AdminAccountSchema);
 
-/* ---------- Tuỳ chọn riêng của từng admin (theo Gmail – cả Admin Tổng, vốn không có AdminAccount) ---------- */
+/* ---------- Tuỳ chọn riêng của từng admin (theo tài khoản – cả Admin Tổng, vốn không có AdminAccount) ---------- */
 const AdminPrefSchema = new Schema(
   {
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
@@ -1124,7 +816,7 @@ const AnnouncementSchema = new Schema(
     date: { type: String, required: true }, // ngày cập nhật YYYY-MM-DD (hiện "Cập nhật dd/mm")
     desc: { type: String, default: "" },
     points: { type: [String], default: [] }, // các bước / ý chính (tối đa 4)
-    color: { type: String, default: "#fccc18" }, // màu nền phần ảnh
+    color: { type: String, default: "#f8c51c" }, // màu nền phần ảnh
     image: String, // ảnh minh hoạ tải lên (data URL JPEG nhỏ) – trống = hình có sẵn
     ctaHref: String, // nút "Thử ngay" mở trang này – trống = không có nút
     audience: { type: String, enum: ["USER", "ADMIN", "ALL"], default: "USER" },
@@ -1139,7 +831,7 @@ const AnnouncementSchema = new Schema(
 AnnouncementSchema.index({ status: 1, publishedAt: -1 });
 export const Announcement = getModel("Announcement", AnnouncementSchema);
 
-/** Ai đã xem bản giới thiệu nào (theo tài khoản: user:<id> / admin:<gmail>) */
+/** Ai đã xem bản giới thiệu nào (theo tài khoản: user:<id> / admin:<email nội bộ>) */
 const AnnouncementSeenSchema = new Schema(
   {
     announcementId: { type: Schema.Types.ObjectId, ref: "Announcement", required: true },
@@ -1153,7 +845,7 @@ AnnouncementSeenSchema.index({ announcementId: 1, who: 1 }, { unique: true });
 AnnouncementSeenSchema.index({ who: 1 });
 export const AnnouncementSeen = getModel("AnnouncementSeen", AnnouncementSeenSchema);
 
-/* ---------- Bảng tin Bơ Sầu: nhắc việc theo ngày + ca (lib/reminders.ts) ---------- */
+/* ---------- Bảng tin Durian House: nhắc việc theo ngày + ca (lib/reminders.ts) ---------- */
 const ShiftReminderSchema = new Schema(
   {
     date: { type: String, required: true, index: true }, // YYYY-MM-DD
@@ -1177,45 +869,6 @@ const ShiftReminderSeenSchema = new Schema(
 );
 ShiftReminderSeenSchema.index({ reminderId: 1, userId: 1 }, { unique: true });
 export const ShiftReminderSeen = getModel("ShiftReminderSeen", ShiftReminderSeenSchema);
-
-/* ---------- Sổ quỹ: rút lãi / bổ sung vốn / chuyển giữa tiền mặt và tài khoản (xem lib/cashbook) ---------- */
-const CashTransferSchema = new Schema(
-  {
-    storeId: { type: Schema.Types.ObjectId, ref: "Store" }, // trống = chung cả chuỗi
-    date: { type: String, required: true }, // YYYY-MM-DD
-    month: { type: String, required: true, index: true },
-    // DEPOSIT = nộp tiền mặt vào tài khoản (TM ↓, TK ↑) · WITHDRAW = rút tài khoản ra tiền mặt (TK ↓, TM ↑)
-    // TAKE = rút ra (rút lãi) · ADD = bổ sung vốn – theo account TK / TM
-    kind: { type: String, enum: ["DEPOSIT", "WITHDRAW", "TAKE", "ADD"], required: true },
-    account: { type: String, enum: ["TK", "TM"] },
-    amount: { type: Number, required: true, min: 1 },
-    // bổ sung vốn tiền mặt: đã đưa vào số tiền thực tế đang cầm (Đếm tiền) chưa
-    counted: Boolean,
-    note: String,
-    createdBy: String,
-  },
-  { timestamps: true },
-);
-export const CashTransfer = getModel("CashTransfer", CashTransferSchema);
-
-/** Sổ quỹ → Đếm tiền: ngày nào của cơ sở nào đã đi lấy & đếm tiền mặt (số tiền = tiền mặt doanh thu ngày đó, lấy số hiện tại) */
-const CashCountSchema = new Schema({
-  storeId: { type: Schema.Types.ObjectId, ref: "Store", required: true },
-  date: { type: String, required: true }, // YYYY-MM-DD
-  countedAt: { type: Date, default: Date.now },
-  countedBy: String,
-});
-CashCountSchema.index({ storeId: 1, date: 1 }, { unique: true });
-export const CashCount = getModel("CashCount", CashCountSchema);
-
-/** Đã báo nhóm Telegram chốt ca "quên chốt ca Tối" cho cơ sở + ngày này (mỗi ngày báo 1 lần) – lib/closing-reminder.ts */
-const ClosingReminderSentSchema = new Schema({
-  storeId: { type: Schema.Types.ObjectId, ref: "Store", required: true },
-  date: { type: String, required: true }, // YYYY-MM-DD (ngày làm việc)
-  sentAt: { type: Date, default: Date.now },
-});
-ClosingReminderSentSchema.index({ storeId: 1, date: 1 }, { unique: true });
-export const ClosingReminderSent = getModel("ClosingReminderSent", ClosingReminderSentSchema);
 
 /* ---------- Nhật ký thao tác của nhân viên được cấp quyền quản lý (hiện ở Tổng quan từng cơ sở) ---------- */
 const StaffActivitySchema = new Schema({
@@ -1267,23 +920,6 @@ const AssistantLogSchema = new Schema({
 });
 export const AssistantLog = getModel("AssistantLog", AssistantLogSchema);
 
-/** Bất thường chốt ca & két: kết quả mỗi lần rà + đánh dấu đã xử lý. */
-const AnomalyRunSchema = new Schema({
-  from: String,
-  to: String,
-  items: { type: [Schema.Types.Mixed], default: [] },
-  byStaff: { type: [Schema.Types.Mixed], default: [] },
-  summary: String,
-  createdAt: { type: Date, default: Date.now, expires: 120 * 86_400 },
-});
-export const AnomalyRun = getModel("AnomalyRun", AnomalyRunSchema);
-const AnomalyResolvedSchema = new Schema({
-  key: { type: String, required: true, unique: true },
-  by: String,
-  createdAt: { type: Date, default: Date.now, expires: 120 * 86_400 },
-});
-export const AnomalyResolved = getModel("AnomalyResolved", AnomalyResolvedSchema);
-
 const AuditLogSchema = new Schema({
   actorKind: { type: String, enum: ["OWNER", "ADMIN", "USER", "SYSTEM"] },
   actorName: String,
@@ -1334,7 +970,7 @@ const ErrorLogSchema = new Schema({
   level: { type: String, enum: ["error", "warn"], default: "error", index: true }, // error = lỗi hệ thống · warn = thao tác bị từ chối (thiếu thông tin, sai dữ liệu…)
   source: { type: String, enum: ["user", "admin", "system", "client"], default: "system", index: true }, // ai gặp: nhân viên / admin / tự động (cron, Telegram…) / trình duyệt
   area: String, // chức năng (VD "Nhận hàng (NV)")
-  fn: String, // hàm / API cụ thể (VD saveGoodsUser, POST /api/goods/read)
+  fn: String, // hàm / API cụ thể (VD saveStore, POST /api/attendance)
   message: String,
   detail: String, // stack / chi tiết kỹ thuật
   path: String, // trang người dùng đang mở

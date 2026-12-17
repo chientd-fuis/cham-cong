@@ -7,19 +7,14 @@ import {
   AdminLoginSession,
   AiCall,
   AiUsage,
-  AnomalyResolved,
-  AnomalyRun,
   AssistantLog,
   Attendance,
   AttendanceAdjustment,
   AttendanceArchive,
   AuditLog,
   CoverRequest,
-  DayRevenue,
   Device,
-  Expense,
   FaceProfile,
-  GoodsReceipt,
   LoginLog,
   Payroll,
   PayrollFeedback,
@@ -28,7 +23,6 @@ import {
   ReportLog,
   Settings,
   ShiftAssignment,
-  ShiftClosing,
   ShiftRegRequest,
   StaffActivity,
   Store,
@@ -39,7 +33,7 @@ import { addDays, DEFAULT_TZ, localDate, localMonth, nextMonth, prevMonth, zoned
 import { trashOldPhotoFolders } from "./drive";
 import { AUTO_KEYS_UI as AUTO_KEYS, CLEANUP_ITEMS, CLEANUP_KEYS, fmtBytes, type CleanupCounts, type CleanupKey, type CleanupPart } from "./cleanup-items";
 
-/* Dọn dữ liệu cũ (chỉ Admin Tổng). KHÔNG xoá bản ghi chấm công, ca làm chính thức, thưởng/phạt, lương, chi phí. */
+/* Dọn dữ liệu cũ (chỉ Admin Tổng). KHÔNG xoá bản ghi chấm công, ca làm chính thức, thưởng/phạt, lương. */
 
 export type { CleanupCounts, CleanupKey } from "./cleanup-items";
 export type CleanupOpts = { beforeMonth: string; drivePhotos?: boolean } & Partial<Record<CleanupKey, boolean>>;
@@ -190,23 +184,6 @@ function attendanceOp(q: Q): Op {
   };
 }
 
-/** Doanh thu ngày không còn bản chốt ca nào. */
-async function orphanDayIds() {
-  const rows = await DayRevenue.aggregate<{ _id: unknown }>([
-    {
-      $lookup: {
-        from: ShiftClosing.collection.name,
-        let: { s: "$storeId", d: "$date" },
-        pipeline: [{ $match: { $expr: { $and: [{ $eq: ["$storeId", "$$s"] }, { $eq: ["$workDate", "$$d"] }] } } }, { $limit: 1 }, { $project: { _id: 1 } }],
-        as: "c",
-      },
-    },
-    { $match: { c: { $size: 0 } } },
-    { $project: { _id: 1 } },
-  ]);
-  return ids(rows);
-}
-
 /** Danh sách thao tác cho từng loại. Các truy vấn cần tra cứu trước (id người dùng…) chạy ở đây. */
 async function opsFor(key: CleanupKey, c: Ctx): Promise<Op[]> {
   const byDate = { createdAt: { $lt: c.cutoff } };
@@ -219,8 +196,6 @@ async function opsFor(key: CleanupKey, c: Ctx): Promise<Op[]> {
       return [del("dòng hoạt động admin", AdminActivity, byDate), del("dòng nhật ký quản lý cơ sở", StaffActivity, byDate)];
     case "aiLogs":
       return [del("lượt dùng AI", AiUsage, byDate), del("lượt gọi Gemini", AiCall, byDate), del("câu hỏi trợ lý", AssistantLog, byDate)];
-    case "anomalyLogs":
-      return [del("lần AI soát bất thường", AnomalyRun, byDate), del("mục bất thường đã xử lý", AnomalyResolved, byDate)];
     case "sessions":
       return [del("phiên đăng nhập admin", AdminLoginSession, { $or: [{ expiresAt: { $lt: c.now } }, { revokedAt: { $ne: null } }] })];
     case "unusedCollections":
@@ -278,10 +253,9 @@ async function opsFor(key: CleanupKey, c: Ctx): Promise<Op[]> {
       ];
     }
     case "orphans": {
-      const [u, s, days] = await Promise.all([userIds(), storeIds(), orphanDayIds()]);
+      const [u, s] = await Promise.all([userIds(), storeIds()]);
       const noUser = { userId: { $nin: u } };
       return [
-        del("ngày doanh thu không còn chốt ca", DayRevenue, { _id: { $in: days } }),
         del("ca xếp của người / cơ sở đã xoá", ShiftAssignment, { $or: [noUser, { storeId: { $nin: s } }] }),
         del("thông báo của người đã xoá", UserNotice, noUser),
         del("thiết bị của người đã xoá", Device, noUser),
@@ -290,14 +264,6 @@ async function opsFor(key: CleanupKey, c: Ctx): Promise<Op[]> {
         del("đăng ký ca của người / cơ sở đã xoá", ShiftRegRequest, { $or: [noUser, { storeId: { $nin: s } }] }),
       ];
     }
-    case "metaData":
-      return [
-        upd("lượt chốt ca", ShiftClosing, { workDate: { $lt: c.cutoffDate }, $or: [{ "ocr.status": { $exists: true } }, { webhook: { $exists: true } }, { "telegram.messageIds.0": { $exists: true } }] }, {
-          $unset: { ocr: 1, webhook: 1, "telegram.messageIds": 1, "telegram.error": 1 },
-        }),
-        upd("khoản chi phí", Expense, { ...byDate, $or: [{ ocr: { $exists: true } }, { "telegram.messageIds.0": { $exists: true } }] }, { $unset: { ocr: 1, "telegram.messageIds": 1, "telegram.error": 1 } }),
-        upd("lần nhận hàng / tồn kho", GoodsReceipt, { ...byDate, $or: [{ "telegram.messageId": { $exists: true } }, { "telegram.error": { $exists: true } }] }, { $unset: { "telegram.messageId": 1, "telegram.error": 1 } }),
-      ];
     case "photos":
       return [
         upd(
@@ -309,10 +275,8 @@ async function opsFor(key: CleanupKey, c: Ctx): Promise<Op[]> {
           },
           { $unset: { checkInPhotoId: 1, checkOutPhotoId: 1, checkInPendingPhotoId: 1, checkOutPendingPhotoId: 1 }, $set: { photosPurgedAt: c.now } },
         ),
-        upd("lượt chốt ca (ảnh)", ShiftClosing, { workDate: { $lt: c.cutoffDate }, "photos.0": { $exists: true } }, { $set: { photos: [], photosPurgedAt: c.now } }),
         del("ảnh tạm trong database", PendingPhoto, byDate),
       ];
-    // KHÔNG dọn lượt chốt ca / doanh thu ngày: Lãi lỗ, Doanh thu, báo cáo, Excel đều tính lại từ đây (chỉ dọn ẢNH chốt ca ở mục "photos")
   }
 }
 
@@ -449,10 +413,10 @@ export async function ensureTtlIndexes() {
 /* ---------- Tự dọn hằng tháng (cron) ---------- */
 
 
-/** Mỗi tháng 1 lần (cron hằng ngày gọi): dọn các loại an toàn, báo nhóm Telegram Quản lý doanh thu. */
+/** Mỗi tháng 1 lần (cron hằng ngày gọi): dọn các loại an toàn, báo nhóm Telegram nhận yêu cầu. */
 export async function runAutoCleanup(now = new Date()) {
   await connectDB();
-  const s = await Settings.findOne({ key: "main" }).select("autoCleanup").lean();
+  const s = await Settings.findOne({ key: "main" }).select("autoCleanup requestChatId").lean();
   if (!s?.autoCleanup) return { skipped: "off" };
   const key = `cleanup:${localMonth(now, DEFAULT_TZ)}`;
   if (await ReportLog.findOne({ key, status: "SENT" }).lean()) return { skipped: "done" };
@@ -463,9 +427,8 @@ export async function runAutoCleanup(now = new Date()) {
     const { audit } = await import("./audit");
     await audit({ kind: "SYSTEM", name: "Tự dọn hằng tháng" }, "data.cleanup.auto", { type: "Settings" }, null, { opts, counts: r });
     const lines = summarize(r);
-    const { financeChatId } = await import("./finance-report");
     const { sendTelegramText, telegramConfigured } = await import("./telegram");
-    const chat = await financeChatId();
+    const chat = s.requestChatId || "";
     if (telegramConfigured() && chat) {
       const st = await getStorageStats().catch(() => null);
       const text = [

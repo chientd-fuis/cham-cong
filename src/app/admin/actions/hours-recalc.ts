@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { isValidObjectId } from "mongoose";
 import { connectDB } from "@/lib/db";
 import { Settings, User } from "@/lib/models";
-import { assertAdmin, assertPerm } from "@/lib/guards";
+import { assertAdmin } from "@/lib/guards";
 import { adminActor } from "@/lib/admin-session";
 import { audit } from "@/lib/audit";
 import { track } from "@/lib/error-log";
@@ -30,7 +30,7 @@ async function recalcHours__(i: {
   custom?: { threshold: number; maxShort: number } | null;
 }): Promise<RecalcActionResult> {
   try {
-    const admin = await assertPerm("attendance.edit");
+    const admin = await assertAdmin();
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(i?.month ?? "")) return { error: "Tháng không hợp lệ" };
     if (i.custom) {
       const threshold = Math.round(Number(i.custom.threshold) * 100) / 100;
@@ -113,7 +113,7 @@ export type RecalcPreview = { ok?: boolean; error?: string; added?: number; afte
 /** Xem trước với mức riêng – chỉ đọc, không ghi DB (bảng Tính lại giờ công: thay đổi chỉ lưu khi bấm Lưu). */
 async function previewRecalc__(i: { storeId: string; month: string; userId: string; custom: { threshold: number; maxShort: number } | null }): Promise<RecalcPreview> {
   try {
-    await assertPerm("attendance.edit");
+    await assertAdmin();
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(i?.month ?? "")) return { error: "Tháng không hợp lệ" };
     if (!isValidObjectId(i.userId) || !isValidObjectId(i.storeId)) return { error: "Nhân viên không hợp lệ" };
     await connectDB();
@@ -168,7 +168,7 @@ export type RecalcNowResult = { ok?: boolean; error?: string; users?: number; ch
 /** Cài đặt → Tính lại ngay cả tháng (tháng hiện tại / tháng chưa trả lương) cho mọi nhân viên. */
 async function recalcHoursNow__(month: string): Promise<RecalcNowResult> {
   try {
-    const admin = await assertPerm("attendance.edit");
+    const admin = await assertAdmin();
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month ?? "")) return { error: "Tháng không hợp lệ" };
     if (month > localMonth(new Date(), "Asia/Ho_Chi_Minh")) return { error: "Không tính lại tháng tương lai" };
     await connectDB();

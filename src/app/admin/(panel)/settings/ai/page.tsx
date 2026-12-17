@@ -63,12 +63,12 @@ export default async function AiSettingsPage() {
         <Card>
           <p className="text-xs text-ink/60">API key Gemini</p>
           <p className="text-2xl font-bold">{keys} key</p>
-          <p className="mt-1 text-xs text-ink/60">{keys > 1 ? "Tự chuyển key khi 1 key hết lượt miễn phí" : keys ? "Thêm GEMINI_API_KEY_2… để có thêm lượt miễn phí" : "Chưa cấu hình GEMINI_API_KEY"}</p>
+          <p className="mt-1 text-xs text-ink/60">{keys > 1 ? "Tự chuyển key khi 1 key hết lượt miễn phí" : keys ? "Thêm key (cách dấu phẩy trong GEMINI_API_KEY) để có thêm lượt miễn phí" : "Chưa cấu hình GEMINI_API_KEY"}</p>
         </Card>
         <Card>
           <p className="text-xs text-ink/60">Trạng thái</p>
           <p className="text-2xl font-bold">{cfg.enabled ? <span className="text-good">Đang bật</span> : <span className="text-danger">Đang tắt</span>}</p>
-          <p className="mt-1 text-xs text-ink/60">Hết ngân sách / tắt AI: vẫn giữ “Đọc ảnh tờ chốt ca” để nhân viên chốt ca được.</p>
+          <p className="mt-1 text-xs text-ink/60">Hết ngân sách / tắt AI: các chức năng AI tạm dừng, chấm công & xếp lịch vẫn chạy bình thường.</p>
         </Card>
       </div>
 
@@ -169,27 +169,14 @@ export default async function AiSettingsPage() {
             </table>
           </div>
           <div className="rounded-xl bg-cream p-3">
-            <p className="mb-2 text-sm font-semibold text-accent">Ngưỡng “Phát hiện bất thường chốt ca &amp; két”</p>
-            <div className="flex flex-wrap items-end gap-3">
-              <Field label="Âm tiền ≥ (₫ / ca)"><Input name="an_negDiff" defaultValue={cfg.anomaly.negDiff} inputMode="numeric" className="!w-32 text-right" /></Field>
-              <Field label="Âm lặp lại ≥ (lần / 7 ngày)"><Input name="an_negRepeat" defaultValue={cfg.anomaly.negRepeat} inputMode="numeric" className="!w-24 text-right" /></Field>
-              <Field label="Chi phí két ≥ (× TB 4 tuần)"><Input name="an_ketFactor" defaultValue={cfg.anomaly.ketFactor} className="!w-24 text-right" /></Field>
-              <Field label="Chốt ca lệch giờ ra ca ≥ (phút)"><Input name="an_lateCloseMin" defaultValue={cfg.anomaly.lateCloseMin} inputMode="numeric" className="!w-24 text-right" /></Field>
-              <label className="flex items-center gap-2 pb-2 text-sm">
-                <input type="checkbox" name="an_telegram" defaultChecked={cfg.anomaly.telegram} className="h-4 w-4 accent-secondary" /> Gửi Telegram nhóm quản lý doanh thu
-              </label>
-            </div>
-          </div>
-          <div className="rounded-xl bg-cream p-3">
-            <p className="text-sm font-semibold text-accent">🌧️ Dự báo thời tiết &amp; gợi ý giảm ca</p>
+            <p className="text-sm font-semibold text-accent">🌧️ Dự báo thời tiết</p>
             <p className="mb-2 text-xs text-ink/60">
-              Open-Meteo (miễn phí, không tốn token AI) · mưa &gt; 60% hoặc nhiệt độ TB ngày &lt; 22°C → nên giảm ca; mức giảm học từ doanh thu chốt ca + thời tiết thực tế 4 tuần gần nhất (chưa đủ ≥ 3 ngày mưa / lạnh thì dùng mức mặc định −20% / −35%).
+              Open-Meteo (miễn phí, không tốn token AI) – hiện thời tiết trên lịch để cân nhắc khi xếp ca.
             </p>
             <div className="flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
               {(
                 [
-                  ["wx_overview", cfg.weather.overview, "Tổng quan", "cảnh báo ca nên giảm người các ngày còn lại trong tuần"],
-                  ["wx_schedule", cfg.weather.schedule, "Xếp ca", "dải thời tiết tuần + gợi ý số người tính theo thời tiết"],
+                  ["wx_schedule", cfg.weather.schedule, "Xếp ca", "dải thời tiết tuần"],
                   ["wx_workSchedule", cfg.weather.workSchedule, "Lịch làm việc", "thời tiết trên đầu từng ngày"],
                 ] as const
               ).map(([name, on, label, hint]) => (
@@ -207,7 +194,7 @@ export default async function AiSettingsPage() {
 
       <Card title="Trợ lý cửa hàng – nội dung nhân viên được hỏi">
         <p className="mb-3 text-xs text-ink/70">
-          Trợ lý <b>chỉ</b> trả lời các chủ đề dưới đây (+ “Cách nhận hàng / tồn kho” và hướng dẫn chụp tờ chốt ca có sẵn trong app), dựa đúng nội dung bạn nhập. Câu ngoài phạm vi → từ chối; câu chưa có nội dung → “chưa có trong nội quy, hỏi quản lý”. Trợ lý không xem được chấm công, lương, doanh thu của ai.
+          Trợ lý <b>chỉ</b> trả lời các chủ đề dưới đây, dựa đúng nội dung bạn nhập. Câu ngoài phạm vi → từ chối; câu chưa có nội dung → “chưa có trong nội quy, hỏi quản lý”. Trợ lý không xem được chấm công, lương của ai.
         </p>
         <ActionForm action={saveAssistantContent} submitLabel="Lưu nội dung trợ lý" successText="Đã lưu" className="space-y-3">
           <div className="grid gap-3 lg:grid-cols-2">
@@ -218,8 +205,6 @@ export default async function AiSettingsPage() {
               <Textarea name="managers" rows={6} defaultValue={cfg.assistant.managers} placeholder="VD: Văn Phú – chị Hà 09xx xxx 123 (quản lý ca tối)" />
             </Field>
             <Field label="🧊 Quy trình bảo quản"><Textarea name="storage" rows={6} defaultValue={cfg.assistant.storage} placeholder="VD: Sầu riêng đã bóc: hộp kín, ngăn mát 2–4°C, dùng trong 24h…" /></Field>
-            <Field label="⚠️ Khi nguyên liệu có vấn đề"><Textarea name="ingredient" rows={6} defaultValue={cfg.assistant.ingredient} placeholder="VD: 1. Ngừng dùng ngay… 2. Chụp ảnh… 3. Báo quản lý ca…" /></Field>
-            <Field label="🧾 Hướng dẫn chốt ca"><Textarea name="closing" rows={5} defaultValue={cfg.assistant.closing} /></Field>
             <Field label="⏰ Hướng dẫn chấm công"><Textarea name="attendance" rows={5} defaultValue={cfg.assistant.attendance} /></Field>
           </div>
           <div className="rounded-xl bg-cream p-3 text-xs">

@@ -138,7 +138,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
   })
     .sort({ createdAt: -1 })
     .lean();
-  const allStores = new Map((await Store.find().select("name").lean()).map((x) => [String(x._id), x.name.replace(/^TBS\s*/i, "")]));
+  const allStores = new Map((await Store.find().select("name").lean()).map((x) => [String(x._id), x.name.replace(/^(?:Durian House|DH)\s+/i, "")]));
   const people = await User.find({ status: "ACTIVE", _id: { $ne: user._id } }).select("name storeId").sort({ name: 1 }).lean();
   const names = new Map(people.map((p) => [String(p._id), p.name]));
   const candidates: CoverCandidate[] = people.map((p) => ({
@@ -227,14 +227,14 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
                 <article
                   key={String(s._id)}
                   className={cn(
-                    "w-[150px] shrink-0 snap-start rounded-2xl p-3 shadow-[0_8px_18px_rgba(43,26,20,.12)] animate-[tbs-slide-in_.45s_cubic-bezier(.2,.8,.2,1)_both]",
-                    away ? "bg-gradient-to-br from-[#2f9a52] to-[#18783c] text-white" : "tbs-pill text-[#fbf6e9]",
+                    "w-[150px] shrink-0 snap-start rounded-2xl p-3 shadow-[0_8px_18px_rgba(31,58,36,.12)] animate-[tbs-slide-in_.45s_cubic-bezier(.2,.8,.2,1)_both]",
+                    away ? "bg-gradient-to-br from-[#2f9a52] to-[#2e7d32] text-white" : "tbs-pill text-[#fbf6e9]",
                   )}
                   style={{ animationDelay: `${i * 0.06}s` }}
                 >
                   <div className="flex items-center justify-between gap-1">
                     <span className="text-[11px] font-bold opacity-80">{isToday ? "Hôm nay" : weekdayVi(s.date)} · {s.date.slice(8)}/{s.date.slice(5, 7)}</span>
-                    <span className={cn("rounded-md px-1.5 py-0.5 text-[10px] font-black", away ? "bg-white text-[#18783c]" : "bg-primary text-on-primary")}>
+                    <span className={cn("rounded-md px-1.5 py-0.5 text-[10px] font-black", away ? "bg-white text-[#2e7d32]" : "bg-primary text-on-primary")}>
                       {storeAbbr(allStores.get(String(s.storeId)))}
                     </span>
                   </div>

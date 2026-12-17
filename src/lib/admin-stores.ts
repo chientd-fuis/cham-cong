@@ -6,7 +6,7 @@ import type { AdminSession } from "./admin-session";
  * Cơ sở admin quản lý (AdminAccount.storeIds – chọn ở Quản lý admin, được nhiều cơ sở).
  * Rỗng = quản lý mọi cơ sở (giống trước khi có chức năng này). Admin Tổng luôn mọi cơ sở.
  * Hiện dùng để GẮN TÊN người chịu trách nhiệm xác nhận (làm thêm giờ, đổi ca / nhờ làm hộ, chấm công bù) ở Tổng quan,
- * Yêu cầu và tin Telegram – KHÔNG giới hạn quyền: mọi admin được Admin Tổng cấp quyền vẫn thấy và duyệt được mọi cơ sở.
+ * Yêu cầu và tin Telegram – KHÔNG giới hạn quyền: mọi admin vẫn thấy và duyệt được mọi cơ sở.
  * (adminStoreScope / storeFilterFor có sẵn nếu sau này cần lọc theo cơ sở.)
  */
 
@@ -29,14 +29,14 @@ export function storeFilterFor(a: Pick<AdminSession, "kind" | "storeIds">, field
 
 /**
  * Danh bạ admin đang hoạt động (1 lần đọc DB) → hàm tra "ai cần xác nhận" cho 1 cơ sở:
- * admin có quyền `perm` (null = không cần quyền riêng, VD duyệt đổi ca) và quản lý cơ sở đó.
+ * admin quản lý cơ sở đó.
  * Ưu tiên admin được gán riêng cơ sở này; không có ai → admin quản lý mọi cơ sở; vẫn không có → "Admin Tổng".
  */
 export async function adminDirectory() {
   await connectDB();
-  const accs = await AdminAccount.find({ status: "ACTIVE" }).select("name storeIds perms").lean();
-  return (storeId: unknown, perm: string | null): string[] => {
-    const ok = accs.filter((a) => !perm || (a.perms ?? []).includes(perm));
+  const accs = await AdminAccount.find({ status: "ACTIVE" }).select("name storeIds").lean();
+  return (storeId: unknown): string[] => {
+    const ok = accs;
     const own = ok.filter((a) => (a.storeIds ?? []).some((s: unknown) => String(s) === String(storeId)));
     if (own.length) return own.map((a) => a.name);
     const all = ok.filter((a) => !(a.storeIds ?? []).length);
@@ -45,9 +45,7 @@ export async function adminDirectory() {
 }
 
 /** Tên admin cần xác nhận cho 1 cơ sở (xem adminDirectory). */
-export async function responsibleAdminNames(storeId: unknown, perm: string | null) {
-  return (await adminDirectory())(storeId, perm);
+export async function responsibleAdminNames(storeId: unknown) {
+  return (await adminDirectory())(storeId);
 }
 
-/** Quyền cần để duyệt từng loại yêu cầu (null = mọi admin) – khớp với action duyệt tương ứng */
-export const APPROVE_PERM = { overtime: "adjustments", support: "adjustments", adjustment: "adjustments", cover: null, probation: null } as const;

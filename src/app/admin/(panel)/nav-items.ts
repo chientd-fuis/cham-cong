@@ -7,20 +7,16 @@ import {
   Gift,
   Inbox,
   LayoutDashboard,
-  Package,
-  PiggyBank,
-  Receipt,
   Settings,
   ShieldCheck,
   Store,
-  TrendingUp,
   Users,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
 
-/** 1 trang trong menu. perm: cần 1 trong các quyền; owner: chỉ Admin Tổng; badge: khoá số đếm (chờ duyệt…) */
-export type NavLink = { href: string; label: string; perm?: readonly string[]; owner?: boolean; badge?: string };
+/** 1 trang trong menu. owner: chỉ Admin Tổng; badge: khoá số đếm (chờ duyệt…) */
+export type NavLink = { href: string; label: string; owner?: boolean; badge?: string };
 /** 1 mục menu trái – có thể gộp nhiều trang (tabs = hiện thanh tab đầu trang để chuyển qua lại) */
 export type NavGroup = { label: string; icon: LucideIcon; links: NavLink[]; tabs?: boolean };
 
@@ -31,7 +27,7 @@ export const NAV: NavGroup[] = [
   { label: "Thưởng / Phạt", icon: Gift, links: [{ href: "/admin/bonus-penalty", label: "Thưởng / Phạt" }] },
   { label: "Chấm công", icon: ClipboardList, links: [{ href: "/admin/attendance", label: "Chấm công" }] },
   { label: "Nhân viên", icon: Users, links: [{ href: "/admin/employees", label: "Nhân viên" }] },
-  { label: "Bảng lương", icon: Wallet, links: [{ href: "/admin/payroll", label: "Bảng lương", perm: ["payroll"] }] },
+  { label: "Bảng lương", icon: Wallet, links: [{ href: "/admin/payroll", label: "Bảng lương" }] },
   {
     label: "Duyệt đăng ký",
     icon: BadgeCheck,
@@ -42,29 +38,15 @@ export const NAV: NavGroup[] = [
     ],
   },
   { label: "Yêu cầu", icon: Inbox, links: [{ href: "/admin/requests", label: "Yêu cầu", badge: "requests" }] },
-  { label: "Doanh thu", icon: TrendingUp, links: [{ href: "/admin/revenue", label: "Doanh thu", perm: ["revenue"] }] },
-  { label: "Tài chính", icon: PiggyBank, links: [{ href: "/admin/finance", label: "Tài chính", perm: ["finance.shiftExpenses", "finance.bills", "finance.rent", "finance.revenue", "finance.cashbook", "finance.settings"] }] },
-  { label: "Chốt ca", icon: Receipt, links: [{ href: "/admin/closings", label: "Chốt ca" }] },
-  {
-    // các trang này đã có thanh tab riêng (GoodsTabs – kèm trạng thái Tồn kho tắt / bật)
-    label: "Hàng hoá, nguyên liệu",
-    icon: Package,
-    links: [
-      { href: "/admin/goods", label: "Nhận hàng", perm: ["goods"] },
-      { href: "/admin/goods/stock", label: "Tồn kho", perm: ["goods"] },
-      { href: "/admin/goods/items", label: "Nguyên liệu & giá nhập", perm: ["goods.items"] },
-      { href: "/admin/goods/report", label: "Tổng hợp hàng nhập", perm: ["goods.report"] },
-    ],
-  },
-  { label: "Xuất Excel", icon: FileSpreadsheet, links: [{ href: "/admin/export", label: "Xuất Excel", perm: ["export"] }] },
-  { label: "Cơ sở", icon: Store, links: [{ href: "/admin/stores", label: "Cơ sở", perm: ["stores"] }] },
+  { label: "Xuất Excel", icon: FileSpreadsheet, links: [{ href: "/admin/export", label: "Xuất Excel" }] },
+  { label: "Cơ sở", icon: Store, links: [{ href: "/admin/stores", label: "Cơ sở" }] },
   {
     label: "Quản lý admin",
     icon: ShieldCheck,
     tabs: true,
     links: [
       { href: "/admin/admins", label: "Quản lý admin", owner: true },
-      { href: "/admin/activity", label: "Hoạt động admin", perm: ["activity"] },
+      { href: "/admin/activity", label: "Hoạt động admin" },
     ],
   },
   {
@@ -80,15 +62,15 @@ export const NAV: NavGroup[] = [
   },
 ];
 
-export type NavAccess = { owner: boolean; perms: readonly string[]; hide: readonly string[] };
+export type NavAccess = { owner: boolean; hide: readonly string[] };
 
-/** Trang admin này được thấy không (quyền + chức năng đang tắt) */
+/** Trang admin này được thấy không (Admin Tổng / chức năng đang tắt) */
 export const canSee = (l: NavLink, a: NavAccess) =>
-  !a.hide.some((h) => l.href === h || l.href.startsWith(`${h}/`)) && (a.owner || (!l.owner && (!l.perm || l.perm.some((p) => a.perms.includes(p)))));
+  !a.hide.some((h) => l.href === h || l.href.startsWith(`${h}/`)) && (a.owner || !l.owner);
 
 /** đường dẫn hiện tại thuộc trang này (kể cả trang con) */
 export const onPage = (path: string, href: string) => (href === "/admin" ? path === "/admin" : path === href || path.startsWith(`${href}/`));
 
-/** trang con đang mở trong nhóm: khớp đường dẫn dài nhất (VD /admin/goods/items không tính là /admin/goods) */
+/** trang con đang mở trong nhóm: khớp đường dẫn dài nhất (VD /admin/attendance/abc không tính là /admin/attendance) */
 export const activeLink = (path: string, links: NavLink[]) =>
   links.filter((l) => onPage(path, l.href)).sort((a, b) => b.href.length - a.href.length)[0];

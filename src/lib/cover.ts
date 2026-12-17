@@ -8,7 +8,7 @@ import { queueRequestNotice, storeShort } from "./request-notify";
 /** Báo nhóm yêu cầu: nhờ làm hộ / đổi ca chờ admin duyệt */
 async function noticeCover(storeId: unknown, lines: string[]) {
   const st = await Store.findById(storeId).select("name").lean();
-  queueRequestNotice(storeId, [lines[0], `🏪 Cơ sở: ${storeShort(st?.name)}`, ...lines.slice(1)], { kind: "cover", perm: "cover", where: "Yêu cầu → Nhờ làm hộ / đổi ca để Duyệt / Từ chối" });
+  queueRequestNotice(storeId, [lines[0], `🏪 Cơ sở: ${storeShort(st?.name)}`, ...lines.slice(1)], { kind: "cover", where: "Yêu cầu → Nhờ làm hộ / đổi ca để Duyệt / Từ chối" });
 }
 
 /* Nhờ làm hộ ca */

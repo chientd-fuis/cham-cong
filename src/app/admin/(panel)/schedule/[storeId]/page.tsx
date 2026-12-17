@@ -1,4 +1,4 @@
-import { aiAllowed, getAiConfig } from "@/lib/ai";
+import { getAiConfig } from "@/lib/ai";
 import Link from "next/link";
 import { WeekBadge, weekLabel } from "@/components/WeekBadge";
 import { notFound } from "next/navigation";
@@ -9,7 +9,6 @@ import { loadWeek } from "@/lib/schedule-data";
 import { addDays, isYmd, localDate, viDate, weekStartOf } from "@/lib/time";
 import { Alert, PageTitle } from "@/components/ui";
 import ScheduleBoard from "./ScheduleBoard";
-import ForecastPanel from "./ForecastPanel";
 import { loadWeather } from "@/lib/weather";
 
 export const dynamic = "force-dynamic";
@@ -62,7 +61,6 @@ export default async function StoreSchedule({ params, searchParams }: { params: 
           Đang mở <b>tuần sau</b> vì có <b>{autoNext} ca đăng ký chờ duyệt</b>.
         </Alert>
       )}
-      {data.templates.length > 0 && (await aiAllowed("forecast", `admin:${admin.accountId ?? "owner"}`)) && <ForecastPanel key={ws} storeId={storeId} weekStart={ws} />}
       {data.templates.length === 0 && weekNav}
       {data.templates.length === 0 ? (
         <Alert tone="orange">

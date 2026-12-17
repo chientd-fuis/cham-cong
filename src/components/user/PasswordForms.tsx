@@ -4,15 +4,15 @@ import { signIn } from "next-auth/react";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { Alert, Button, Field, Input } from "@/components/ui";
 import { cn } from "@/lib/format";
-import { changeMyPassword, checkUsername, createMyLogin, registerWithPassword, setFirstPassword } from "@/app/password-actions";
+import { changeMyPassword, checkUsername, registerWithPassword, setFirstPassword } from "@/app/password-actions";
 
 /* Form đăng nhập / đăng ký / đổi mật khẩu bằng tên đăng nhập (lib/password.ts). */
 
 const PW_HINT = "Ít nhất 6 ký tự (chữ, số tuỳ ý). Mật khẩu được mã hoá – admin cũng không xem được.";
 
 /** đăng nhập lại bằng mật khẩu (sau khi đổi mật khẩu → phiên mới, không bị đăng xuất) */
-async function passwordSignIn(username: string, password: string) {
-  const r = await signIn("password", { username, password, redirect: false });
+async function passwordSignIn(username: string, password: string, provider: "password" | "admin" = "password") {
+  const r = await signIn(provider, { username, password, redirect: false });
   return r?.error ? (r.error === "CredentialsSignin" ? "Sai tên đăng nhập hoặc mật khẩu" : r.error) : null;
 }
 
@@ -41,8 +41,8 @@ function PwInput(p: { name: string; autoComplete: string; value: string; onChang
   );
 }
 
-/** Màn đăng nhập: tên đăng nhập + mật khẩu (dưới nút Google). */
-export function PasswordLogin() {
+/** Màn đăng nhập: tên đăng nhập + mật khẩu. provider "admin" = trang quản lý (Admin Tổng / admin). */
+export function PasswordLogin({ provider = "password", next = "/login" }: { provider?: "password" | "admin"; next?: string } = {}) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -54,9 +54,9 @@ export function PasswordLogin() {
         e.preventDefault();
         start(async () => {
           setError(null);
-          const err = await passwordSignIn(username, password);
+          const err = await passwordSignIn(username, password, provider);
           if (err) setError(err);
-          else window.location.href = "/login";
+          else window.location.href = next;
         });
       }}
     >
@@ -89,8 +89,8 @@ function UsernameField({ value, onChange }: { value: string; onChange: (v: strin
   );
 }
 
-/** Tạo tên đăng nhập + mật khẩu: đăng ký mới (mode register) hoặc tài khoản Gmail tự thêm (mode add). */
-export function CreateLoginForm({ mode }: { mode: "register" | "add" }) {
+/** Đăng ký tài khoản mới: tên đăng nhập + mật khẩu → đăng nhập luôn → khai báo thông tin (onboarding). */
+export function CreateLoginForm() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -103,12 +103,8 @@ export function CreateLoginForm({ mode }: { mode: "register" | "add" }) {
         e.preventDefault();
         start(async () => {
           setMsg(null);
-          const r = await (mode === "register" ? registerWithPassword : createMyLogin)({ username, password, confirm });
+          const r = await registerWithPassword({ username, password, confirm });
           if (r.error) return setMsg({ tone: "red", text: r.error });
-          if (mode === "add") {
-            setMsg({ tone: "green", text: `Đã tạo tên đăng nhập ${r.username}` });
-            return;
-          }
           const err = await passwordSignIn(r.username!, password);
           if (err) return setMsg({ tone: "red", text: err });
           window.location.href = "/onboarding";
@@ -124,7 +120,7 @@ export function CreateLoginForm({ mode }: { mode: "register" | "add" }) {
       </Field>
       {msg && <Alert tone={msg.tone}>{msg.text}</Alert>}
       <Button type="submit" disabled={pending} className="w-full py-3">
-        {pending && <Loader2 size={16} className="animate-spin" />} {mode === "register" ? "Tạo tài khoản & tiếp tục" : "Tạo tên đăng nhập"}
+        {pending && <Loader2 size={16} className="animate-spin" />} Tạo tài khoản & tiếp tục
       </Button>
     </form>
   );

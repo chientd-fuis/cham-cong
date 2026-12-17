@@ -14,10 +14,8 @@ import { audit } from "@/lib/audit";
 import { savePhoto } from "@/lib/drive";
 import { addDays, localDate, localMonth, localTime, viDate, weekdayVi } from "@/lib/time";
 import { queueRequestNotice, storeShort } from "@/lib/request-notify";
-import { APPROVE_PERM } from "@/lib/admin-stores";
 import { dataUrlToBuffer, HttpError, jsonError } from "@/lib/api";
 import { checkinLock, checkoutCap, runAutoCheckout } from "@/lib/auto-checkout";
-import { maybeRemindEveningClosing } from "@/lib/closing-reminder";
 import { flagOvertime } from "@/lib/overtime";
 import { syncTrial } from "@/lib/probation";
 import { autoRecalc } from "@/lib/hours-recalc-server";
@@ -76,8 +74,6 @@ export async function POST(req: Request) {
     }
 
     const now = new Date(); // giờ server
-    // nhân viên check-out ca tối ~23h → nhân tiện báo nhóm chốt ca nếu cơ sở chưa chốt ca Tối (sau 23:15, 3 phút / lần)
-    after(() => maybeRemindEveningClosing());
     let open = await openAttendance(user._id);
     // Lượt mở từ hôm trước bị quên check-out (cron chưa kịp chạy) → đóng lại, lần bấm này là CHECK-IN mới
     // Cơ sở bật chốt công ca tối: lượt đang mở đã quá hạn check-out (ca tối 23:00 + 2 tiếng, ca khác 23:00) → ghi quên check-out trước
@@ -352,7 +348,7 @@ export async function POST(req: Request) {
           `📅 ${viDate(localDate(now, tz)).slice(0, 5)} (${weekdayVi(localDate(now, tz))}) · check-in ${localTime(now, tz).slice(0, 5)}`,
           "💰 Mặc định vẫn tính công – Từ chối thì lượt này 0 giờ.",
         ],
-        { kind: "support", perm: APPROVE_PERM.support, where: "Yêu cầu → Hỗ trợ cơ sở để Duyệt / Từ chối" },
+        { kind: "support", where: "Yêu cầu → Hỗ trợ cơ sở để Duyệt / Từ chối" },
       );
     after(() =>
       notifyAttendance(

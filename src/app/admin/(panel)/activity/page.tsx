@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requirePerm } from "@/lib/guards";
+import { requireAdmin } from "@/lib/guards";
 import { Card, PageTitle } from "@/components/ui";
 import { GROUP_LABEL, type ActivityGroup } from "@/lib/activity";
 import { ACTIVITY_DAYS } from "@/lib/models";
@@ -14,7 +14,7 @@ type SP = { day?: string; admin?: string; group?: string };
 
 /** Admin Tổng: admin đang đăng nhập + lịch sử hoạt động 7 ngày của các admin (không gồm Admin Tổng). */
 export default async function ActivityPage({ searchParams }: { searchParams: Promise<SP> }) {
-  const admin = await requirePerm("activity");
+  const admin = await requireAdmin();
   const sp = await searchParams;
   const all = activityDays();
   const today = localDate(new Date());

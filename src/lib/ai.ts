@@ -18,20 +18,14 @@ export const AI_ROLES: { key: AiRole; label: string }[] = [
   { key: "staff", label: "Nhân viên" },
 ];
 export type AiFeatureKey =
-  | "closingOcr"
-  | "billOcr"
   | "attendanceOcr"
-  | "reportComment"
   | "assistant"
-  | "anomaly"
   | "payExplain"
-  | "forecast"
   | "ask"
-  | "rulesSummary"
-  | "goodsOcr";
+  | "rulesSummary";
 
 export const AI_MODELS = [
-  { key: "", label: "Mặc định (GEMINI_MODEL)" },
+  { key: "", label: "Mặc định (2.5 Flash)" },
   { key: "gemini-2.5-flash", label: "2.5 Flash" },
   { key: "gemini-2.5-flash-lite", label: "2.5 Flash-Lite (rẻ)" },
 ] as const;
@@ -49,23 +43,16 @@ export const AI_FEATURES: {
   /** các role có dùng chức năng này (Admin Tổng bật/tắt riêng từng role); [] = chỉ hệ thống / Admin Tổng */
   roles: AiRole[];
 }[] = [
-  { key: "closingOcr", label: "Đọc ảnh tờ chốt ca", hint: "Nhân viên / admin chụp tờ chốt ca → tự điền số", unit: "month", limit: 2000, enabled: true, model: "", essential: true, roles: ["admin", "manager", "staff"] },
-  { key: "goodsOcr", label: "Đọc tin nhắn nhận hàng", hint: "Ảnh nhóm chat / chữ “nhận 5mn, 2nl…” → các món + số lượng", unit: "month", limit: 600, enabled: true, model: "", roles: ["admin", "manager", "staff"] },
-  { key: "billOcr", label: "Đọc bill / sao kê", hint: "Nhập chi phí từ ảnh", unit: "month", limit: 300, enabled: true, model: "", roles: ["admin"] },
   { key: "attendanceOcr", label: "Đọc ảnh bảng chấm công", hint: "Chấm công hộ → Đọc ảnh (AI)", unit: "month", limit: 100, enabled: true, model: "", roles: ["admin"] },
-  { key: "reportComment", label: "Nhận xét báo cáo tài chính", hint: "Đoạn nhận xét trong tin Telegram ngày / tuần / tháng", unit: "month", limit: 60, enabled: true, model: "", roles: [] },
-  { key: "assistant", label: "Trợ lý cửa hàng (nhân viên)", hint: "Nội quy · quản lý · bảo quản · nguyên liệu · chốt ca · chấm công", unit: "dayActor", limit: 10, enabled: true, model: "", roles: ["manager", "staff"] },
-  { key: "anomaly", label: "Phát hiện bất thường chốt ca & két", hint: "Rà theo từng nhân viên mỗi ngày, AI viết tóm tắt", unit: "day", limit: 3, enabled: true, model: "", roles: [] },
+  { key: "assistant", label: "Trợ lý cửa hàng (nhân viên)", hint: "Nội quy · quản lý · bảo quản · chấm công", unit: "dayActor", limit: 10, enabled: true, model: "", roles: ["manager", "staff"] },
   { key: "payExplain", label: "Giải thích lương cho nhân viên", hint: "NV hỏi “vì sao lương tháng này là X”", unit: "monthActor", limit: 3, enabled: false, model: "", roles: ["manager", "staff"] },
-  { key: "forecast", label: "Dự báo → gợi ý số người / ca", hint: "Thống kê doanh thu theo thứ / ngày lễ; AI viết lý do", unit: "month", limit: 10, enabled: true, model: "", roles: ["admin"] },
   { key: "rulesSummary", label: "Tóm tắt nội quy", hint: "Lưu nội quy đầy đủ → AI tóm tắt ~10 điều cho nút “Nội quy” của nhân viên", unit: "month", limit: 30, enabled: true, model: "", roles: [] },
   { key: "ask", label: "Trợ lý AI (admin)", hint: "Hỏi / nhờ làm bằng tiếng Việt: tra dữ liệu, thưởng phạt, chấm hộ, tạm ứng… theo quyền", unit: "dayActor", limit: 30, enabled: true, model: "", roles: ["admin"] },
 ];
 export const UNIT_LABEL: Record<LimitUnit, string> = { month: "lượt / tháng", day: "lượt / ngày", dayActor: "câu / ngày / người", monthActor: "lượt / tháng / người" };
 
 export type AiFeatureCfg = { enabled: boolean; limit: number; model: string; roles: Record<AiRole, boolean> };
-export type AssistantContent = { rules: string; storage: string; ingredient: string; closing: string; attendance: string; managers: string };
-export type AnomalyCfg = { negDiff: number; negRepeat: number; ketFactor: number; lateCloseMin: number; telegram: boolean };
+export type AssistantContent = { rules: string; storage: string; attendance: string; managers: string };
 export type AiConfig = {
   enabled: boolean;
   /** lượt miễn phí / ngày / key của từng model (theo AI Studio → Rate limits). 0 / thiếu = chưa nhập */
@@ -76,25 +63,20 @@ export type AiConfig = {
   assistant: AssistantContent;
   /** nội quy tóm tắt (AI tóm tắt từ assistant.rules, admin sửa được) – hiện ở nút "Nội quy" */
   rulesSummary: string;
-  anomaly: AnomalyCfg;
   /** Dự báo thời tiết (Open-Meteo, không tốn token): bật / tắt từng chỗ hiển thị */
   weather: WeatherCfg;
 };
-/** overview = cảnh báo giảm ca trên Tổng quan · schedule = trang Xếp ca (dải thời tiết + gợi ý số người theo thời tiết) · workSchedule = Lịch làm việc */
-export type WeatherCfg = { overview: boolean; schedule: boolean; workSchedule: boolean };
-export const DEFAULT_WEATHER: WeatherCfg = { overview: true, schedule: true, workSchedule: true };
+/** schedule = trang Xếp ca (dải thời tiết + gợi ý số người theo thời tiết) · workSchedule = Lịch làm việc */
+export type WeatherCfg = { schedule: boolean; workSchedule: boolean };
+export const DEFAULT_WEATHER: WeatherCfg = { schedule: true, workSchedule: true };
 
 export const DEFAULT_ASSISTANT: AssistantContent = {
   rules: RULES_TEMPLATE, // mẫu 10 điều – admin sửa lại
   storage: "",
-  ingredient: "",
-  closing:
-    "Cuối ca: mở app → Chốt ca → chụp tờ chốt ca (AI tự điền số) → kiểm tra Tiền mặt / Tài khoản / Grab / Shopee / Chi phí két → Gửi. Số chốt ca là LUỸ KẾ: ca Chiều đã gồm ca Sáng, ca Tối = cả ngày.",
   attendance:
     "Đến quán → mở app → bấm CHECK-IN (chụp khuôn mặt, bật vị trí / dùng WiFi quán theo cài đặt cơ sở). Về: bấm CHECK-OUT. Quên check-in / check-out: Lịch sử → Gửi yêu cầu điều chỉnh (nhập giờ + lý do), admin duyệt. Đổi ca / nhờ làm hộ: Lịch ca → Đổi ca / Nhờ làm hộ.",
   managers: "",
 };
-export const DEFAULT_ANOMALY: AnomalyCfg = { negDiff: 100_000, negRepeat: 3, ketFactor: 2, lateCloseMin: 60, telegram: true };
 
 /** Ghép cấu hình đã lưu với mặc định (hàm thuần – có test). */
 export function mergeAiConfig(raw: unknown): AiConfig {
@@ -120,13 +102,12 @@ export function mergeAiConfig(raw: unknown): AiConfig {
     features,
     assistant: {
       ...DEFAULT_ASSISTANT,
-      ...(r.assistant ?? {}),
+      ...Object.fromEntries((["storage", "attendance", "managers"] as const).filter((k) => typeof r.assistant?.[k] === "string").map((k) => [k, r.assistant![k]])),
       // nội quy trống → dùng mẫu 10 điều (nút “Nội quy” không bao giờ trống)
       rules: String(r.assistant?.rules ?? "").trim() ? String(r.assistant!.rules) : DEFAULT_ASSISTANT.rules,
     },
     rulesSummary: typeof r.rulesSummary === "string" ? r.rulesSummary : "",
-    anomaly: { ...DEFAULT_ANOMALY, ...(r.anomaly ?? {}) },
-    weather: { ...DEFAULT_WEATHER, ...(r.weather ?? {}) },
+    weather: { schedule: r.weather?.schedule !== false, workSchedule: r.weather?.workSchedule !== false },
   };
 }
 

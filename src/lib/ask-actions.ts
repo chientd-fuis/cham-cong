@@ -6,7 +6,6 @@
  */
 import { Types } from "mongoose";
 import { Payroll, PayrollItem, User } from "./models";
-import { can } from "./permissions";
 import { generatePayroll } from "./payroll";
 import { addDays, localMonth, nextMonth, prevMonth, viDate } from "./time";
 import { evalCalc } from "./calc-expr";
@@ -168,7 +167,7 @@ export const WRITE_TOOLS: WriteTool[] = [
   {
     key: "set_wage",
     desc: "ĐỔI lương giờ của 1 nhân viên (args: person, amount = lương giờ mới, SỐ đồng/giờ – '23k/h' = 23000, date = ngày hiệu lực – 'từ tháng 11' = ngày 01 tháng đó, mặc định hôm nay). Cần quyền Bảng lương",
-    allowed: (a) => can(a, "payroll"),
+    allowed: () => true,
     plan: async (a, ctx, find) => {
       const r = await one(a, ctx, find);
       if (!("person" in r)) return r;
@@ -230,7 +229,7 @@ export const WRITE_TOOLS: WriteTool[] = [
   {
     key: "payroll_extra",
     desc: "CỘNG THÊM tiền tạm ứng (kind = advance, trừ vào lương) hoặc phụ cấp / trợ cấp / hỗ trợ (kind = allowance, cộng vào lương – VD hỗ trợ ship X đơn × Y đ) cho 1 nhân viên vào bảng lương 1 tháng (args: person, kind, amount = số DƯƠNG kể cả tạm ứng, calc = phép tính nếu có VD '31 × 5000', content = ghi chú ngắn VD 'Hỗ trợ ship 31 đơn × 5k', month = tháng ghi trong câu – 'tháng 10' = YYYY-10, câu KHÔNG ghi tháng mới dùng tháng này). Cần quyền Bảng lương",
-    allowed: (a) => can(a, "payroll"),
+    allowed: () => true,
     plan: async (a, ctx, find) => {
       const r = await one(a, ctx, find);
       if (!("person" in r)) return r;

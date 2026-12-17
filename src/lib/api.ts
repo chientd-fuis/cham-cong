@@ -38,17 +38,10 @@ export function dataUrlToBuffer(dataUrl: string) {
 /** tên chức năng dễ đọc cho Log lỗi theo đường dẫn API */
 const API_AREAS: [string, string][] = [
   ["/api/attendance", "Chấm công (NV)"],
-  ["/api/closing/ocr", "Đọc ảnh chốt ca bằng AI (NV)"],
-  ["/api/closing", "Chốt ca (NV)"],
-  ["/api/goods/read", "Đọc ảnh / tin nhận hàng bằng AI"],
   ["/api/device", "Thiết bị (NV)"],
   ["/api/onboarding", "Đăng ký hồ sơ (NV)"],
   ["/api/admin/attendance/import", "Admin › Nhập chấm công"],
   ["/api/admin/attendance/ocr", "Admin › Đọc ảnh chấm công bằng AI"],
-  ["/api/admin/closing/ocr", "Admin › Đọc ảnh chốt ca bằng AI"],
-  ["/api/admin/closing", "Admin › Chốt ca"],
-  ["/api/admin/expenses/ocr", "Admin › Đọc ảnh hoá đơn bằng AI"],
-  ["/api/admin/expenses", "Admin › Chi phí"],
   ["/api/cron", "Tự động (cron)"],
 ];
 export const apiArea = (path: string) => API_AREAS.find(([p]) => path.startsWith(p))?.[1] ?? `API ${path}`;

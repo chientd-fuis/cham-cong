@@ -6,7 +6,7 @@ import { setAdminTheme } from "../../actions/appearance";
 
 export const dynamic = "force-dynamic";
 
-/** Giao diện trang quản lý – mọi admin tự chọn màu cho mình (lưu theo Gmail). Link ở thanh trên (máy tính) / menu ☰ (điện thoại). */
+/** Giao diện trang quản lý – mọi admin tự chọn màu cho mình (lưu theo tài khoản). Link ở thanh trên (máy tính) / menu ☰ (điện thoại). */
 export default async function AppearancePage() {
   const admin = await requireAdmin();
   const current = await adminThemeOf(admin.email);

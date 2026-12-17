@@ -1,7 +1,7 @@
 import { Types } from "mongoose";
 import { connectDB } from "./db";
 import { APPROVED_SHIFT, ShiftAssignment, ShiftReminder, ShiftReminderSeen, Store, User } from "./models";
-import { fold } from "./revenue-gap";
+import { fold } from "./text";
 import { addDays, DEFAULT_TZ, localDate, localTime, zonedToDate } from "./time";
 
 /*
@@ -148,5 +148,5 @@ export async function reminderTargets(r: { date: string; shift: string; storeIds
 
 export async function storeNames() {
   await connectDB();
-  return new Map((await Store.find().select("name").lean()).map((s) => [String(s._id), s.name.replace(/^TBS\s+/i, "")]));
+  return new Map((await Store.find().select("name").lean()).map((s) => [String(s._id), s.name.replace(/^(?:Durian House|DH)\s+/i, "")]));
 }

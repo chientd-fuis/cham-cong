@@ -123,7 +123,7 @@ async function submitPayrollFeedback__(_: FormState, fd: FormData): Promise<Form
   queueRequestNotice(
     item.storeId,
     ["💬 KHIẾU NẠI / HỎI VỀ BẢNG LƯƠNG", `🏪 Cơ sở: ${storeShort(st?.name)}`, `👤 Nhân viên: ${user.name || user.email}`, `📅 Tháng: ${item.month.slice(5)}/${item.month.slice(0, 4)}`, `📝 ${content.slice(0, 500)}`],
-    { kind: "payrollFeedback", perm: "payroll", where: "Yêu cầu → Phản hồi bảng lương để trả lời" },
+    { kind: "payrollFeedback", where: "Yêu cầu → Phản hồi bảng lương để trả lời" },
   );
   revalidatePath("/payroll");
   return { ok: true };

@@ -9,18 +9,17 @@ import { hashPassword, localEmailOf, normUsername, pwError, usernameError, verif
 
 /*
  * App nhân viên – tên đăng nhập / mật khẩu (lib/password.ts):
- *  - đăng ký mới bằng tên đăng nhập (chỉ khi Cài đặt cho phép) → các bước sau như đăng ký Gmail (onboarding → chờ duyệt)
- *  - tự tạo tên đăng nhập cho tài khoản Gmail (chỉ khi Cài đặt cho phép)
+ *  - đăng ký mới bằng tên đăng nhập (Cài đặt cho phép – mặc định bật) → khai báo thông tin (onboarding) → chờ admin duyệt
  *  - đổi mật khẩu (luôn được) · đặt mật khẩu lần đầu khi đang dùng mật khẩu tạm admin cấp
  * Sau khi đổi mật khẩu, màn hình gọi lại signIn("password") để phiên hiện tại không bị đăng xuất.
  */
 
 export type PwResult = { ok?: boolean; error?: string; username?: string };
 
-const selfAllowed = async () => (await getSettings()).userSelfPassword === true;
+const selfAllowed = async () => (await getSettings()).userSelfPassword !== false;
 
 async function registerWithPassword__(i: { username: string; password: string; confirm: string }): Promise<PwResult> {
-  if (!(await selfAllowed())) return { error: "Chưa mở đăng ký bằng tên đăng nhập – hãy đăng ký bằng Google" };
+  if (!(await selfAllowed())) return { error: "Đang tắt tự đăng ký – nhờ quản lý / admin tạo tài khoản cho bạn" };
   const username = normUsername(i?.username);
   const err = usernameError(username) ?? pwError(String(i?.password ?? ""), String(i?.confirm ?? ""));
   if (err) return { error: err };
@@ -70,23 +69,7 @@ async function setFirstPassword__(i: { password: string; confirm: string }): Pro
   return { ok: true, username: me.username };
 }
 
-/** Tài khoản Gmail tự tạo thêm tên đăng nhập (chỉ khi Cài đặt cho phép). */
-async function createMyLogin__(i: { username: string; password: string; confirm: string }): Promise<PwResult> {
-  if (!(await selfAllowed())) return { error: "Nhờ admin tạo tên đăng nhập cho bạn" };
-  const me = await getCurrentUser();
-  if (!me) return { error: "Hết phiên đăng nhập – đăng nhập lại" };
-  if (me.username) return { error: "Bạn đã có tên đăng nhập" };
-  const username = normUsername(i?.username);
-  const err = usernameError(username) ?? pwError(String(i?.password ?? ""), String(i?.confirm ?? ""));
-  if (err) return { error: err };
-  if (await User.exists({ $or: [{ username }, { email: localEmailOf(username) }] })) return { error: `Tên đăng nhập “${username}” đã có người dùng` };
-  await User.updateOne({ _id: me._id }, { $set: { username, passwordHash: await hashPassword(i.password), passwordChangedAt: new Date(), mustChangePassword: false } });
-  revalidatePath("/account");
-  return { ok: true, username };
-}
-
 export async function registerWithPassword(...a: Parameters<typeof registerWithPassword__>) { return track("Đăng nhập", "registerWithPassword", () => registerWithPassword__(...a)); }
 export async function checkUsername(...a: Parameters<typeof checkUsername__>) { return track("Đăng nhập", "checkUsername", () => checkUsername__(...a)); }
 export async function changeMyPassword(...a: Parameters<typeof changeMyPassword__>) { return track("App nhân viên", "changeMyPassword", () => changeMyPassword__(...a)); }
 export async function setFirstPassword(...a: Parameters<typeof setFirstPassword__>) { return track("App nhân viên", "setFirstPassword", () => setFirstPassword__(...a)); }
-export async function createMyLogin(...a: Parameters<typeof createMyLogin__>) { return track("App nhân viên", "createMyLogin", () => createMyLogin__(...a)); }

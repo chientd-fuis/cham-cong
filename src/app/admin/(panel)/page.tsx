@@ -1,21 +1,15 @@
 import Link from "next/link";
-import { can } from "@/lib/permissions";
-import { latestAnomalyRun } from "@/lib/anomaly";
-import { eveningClosingGaps } from "@/lib/closing-reminder";
 import { requireAdmin } from "@/lib/guards";
-import { AdjustmentRequest, APPROVED_SHIFT, Attendance, CoverRequest, Device, PayrollFeedback, ProbationRequest, RevenueGap, ShiftAssignment, ShiftReminder, ShiftTemplate, StaffActivity, Store, UnpaidOrder, User } from "@/lib/models";
+import { AdjustmentRequest, APPROVED_SHIFT, Attendance, CoverRequest, Device, PayrollFeedback, ProbationRequest, ShiftAssignment, ShiftReminder, ShiftTemplate, StaffActivity, Store, User } from "@/lib/models";
 import { liveBadges, type LiveBadge } from "@/lib/live-badges";
 import { getSettings } from "@/lib/settings";
-import { localDate, localMonth, localTime, viMonth, weekdayVi } from "@/lib/time";
+import { localDate, localMonth, localTime, viMonth } from "@/lib/time";
 import { estimateStorePay } from "@/lib/payroll";
-import { weekWeatherAlerts } from "@/lib/forecast";
-import { getAiConfig } from "@/lib/ai";
-import { goodsEnabled } from "@/lib/goods-server";
 import { hoursVi, minutesVi, vnd } from "@/lib/format";
 import { shiftWindow } from "@/lib/attendance";
-import { adminDirectory, APPROVE_PERM } from "@/lib/admin-stores";
+import { adminDirectory } from "@/lib/admin-stores";
 import { Alert, Badge, Card, LinkButton, PageTitle } from "@/components/ui";
-import { BellRing, ChevronRight, Package, Receipt } from "lucide-react";
+import { BellRing, ChevronRight } from "lucide-react";
 import ActivityFeed from "./activity/ActivityFeed";
 import { activityDays, loadActivities, loadSessions } from "./activity/data";
 import { widgetShown } from "@/lib/dashboard-widgets";
@@ -30,10 +24,10 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   // khối nào hiện: theo quyền + admin tự tắt bớt (Cài đặt → Trang Tổng quan hiển thị gì)
   const show = widgetShown(admin, await adminDashHidden(admin.email).catch(() => []));
   // nút Nhắc nhở: số nhắc nhở hôm nay
-  const remindersToday = can(admin, "reminders") ? await ShiftReminder.countDocuments({ date: localDate(new Date()) }).catch(() => 0) : 0;
+  const remindersToday = await ShiftReminder.countDocuments({ date: localDate(new Date()) }).catch(() => 0);
   const settings = await getSettings();
   // việc chờ xác nhận: loại theo cơ sở thì ghi rõ cần admin nào (Quản lý admin → Cơ sở quản lý), còn lại là việc chung
-  const [pProbs, pCovers, pAdjs, pOts, pFb, pReg, pUsers, pDevices, who, storeNames, pGaps, pSups, pUnpaid] = await Promise.all([
+  const [pProbs, pCovers, pAdjs, pOts, pFb, pReg, pUsers, pDevices, who, storeNames, pSups] = await Promise.all([
     ProbationRequest.find({ status: "PENDING" }).select("storeId").lean(),
     CoverRequest.find({ status: "PENDING" }).select("storeId").lean(),
     AdjustmentRequest.find({ status: "PENDING" }).select("storeId").lean(),
@@ -43,10 +37,8 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     User.countDocuments({ status: "PENDING" }),
     Device.countDocuments({ status: "PENDING", userId: { $in: await User.find({ status: "ACTIVE" }).distinct("_id") } }),
     adminDirectory(),
-    Store.find().select("name").lean().then((l) => new Map(l.map((s) => [String(s._id), s.name.replace(/^TBS\s*/i, "")]))),
-    RevenueGap.find({ status: "PENDING" }).select("storeId").lean(), // bù doanh thu chờ duyệt
+    Store.find().select("name").lean().then((l) => new Map(l.map((s) => [String(s._id), s.name.replace(/^Durian House\s*/i, "")]))),
     Attendance.find({ "support.status": "PENDING" }).select("storeId").lean(), // hỗ trợ cơ sở chưa xếp ca
-    UnpaidOrder.find({ status: { $in: ["OPEN", "ESCALATED"] } }).select("storeId status").lean(), // đơn chưa thanh toán
   ]);
   const me = admin.kind === "OWNER" ? "Admin Tổng" : admin.name;
   const byStore = (list: { storeId?: unknown }[]) => {
@@ -56,14 +48,11 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   };
   type Todo = { key: string; icon: string; n: number; text: string; href: string; store?: string; names?: string[] };
   const assigned: Todo[] = [
-    ...byStore(pGaps).map(([sid, n]) => ({ key: `gap${sid}`, icon: "💸", n, text: "bù doanh thu (thiếu tiền → phạt)", href: "/admin/requests#bu-doanh-thu", store: storeNames.get(sid), names: who(sid, "revenue") })),
-    ...byStore(pUnpaid.filter((u) => u.status === "ESCALATED")).map(([sid, n]) => ({ key: `upx${sid}`, icon: "⏰", n, text: "đơn chưa thanh toán quá 2 ngày (chờ phạt)", href: "/admin/requests#chua-thanh-toan", store: storeNames.get(sid), names: who(sid, "revenue") })),
-    ...byStore(pUnpaid.filter((u) => u.status === "OPEN")).map(([sid, n]) => ({ key: `up${sid}`, icon: "🧾", n, text: "đơn chưa thanh toán – xác nhận khách đã trả", href: "/admin/requests#chua-thanh-toan", store: storeNames.get(sid), names: who(sid, "revenue") })),
-    ...byStore(pProbs).map(([sid, n]) => ({ key: `pb${sid}`, icon: "🟣", n, text: "thử việc (nhận / lên lương)", href: "/admin/requests", store: storeNames.get(sid), names: who(sid, APPROVE_PERM.probation) })),
-    ...byStore(pOts).map(([sid, n]) => ({ key: `ot${sid}`, icon: "⏱", n, text: "làm ngoài giờ / ngoài ca", href: "/admin/requests", store: storeNames.get(sid), names: who(sid, APPROVE_PERM.overtime) })),
-    ...byStore(pSups).map(([sid, n]) => ({ key: `sp${sid}`, icon: "🏪", n, text: "hỗ trợ cơ sở chưa xếp ca", href: "/admin/requests#ho-tro", store: storeNames.get(sid), names: who(sid, APPROVE_PERM.support) })),
-    ...byStore(pCovers).map(([sid, n]) => ({ key: `cv${sid}`, icon: "⇄", n, text: "đổi ca / nhờ làm hộ", href: "/admin/requests", store: storeNames.get(sid), names: who(sid, APPROVE_PERM.cover) })),
-    ...byStore(pAdjs).map(([sid, n]) => ({ key: `aj${sid}`, icon: "🕘", n, text: "chấm công bù / chấm hộ", href: "/admin/requests", store: storeNames.get(sid), names: who(sid, APPROVE_PERM.adjustment) })),
+    ...byStore(pProbs).map(([sid, n]) => ({ key: `pb${sid}`, icon: "🟣", n, text: "thử việc (nhận / lên lương)", href: "/admin/requests", store: storeNames.get(sid), names: who(sid) })),
+    ...byStore(pOts).map(([sid, n]) => ({ key: `ot${sid}`, icon: "⏱", n, text: "làm ngoài giờ / ngoài ca", href: "/admin/requests", store: storeNames.get(sid), names: who(sid) })),
+    ...byStore(pSups).map(([sid, n]) => ({ key: `sp${sid}`, icon: "🏪", n, text: "hỗ trợ cơ sở chưa xếp ca", href: "/admin/requests#ho-tro", store: storeNames.get(sid), names: who(sid) })),
+    ...byStore(pCovers).map(([sid, n]) => ({ key: `cv${sid}`, icon: "⇄", n, text: "đổi ca / nhờ làm hộ", href: "/admin/requests", store: storeNames.get(sid), names: who(sid) })),
+    ...byStore(pAdjs).map(([sid, n]) => ({ key: `aj${sid}`, icon: "🕘", n, text: "chấm công bù / chấm hộ", href: "/admin/requests", store: storeNames.get(sid), names: who(sid) })),
   ];
   const general: Todo[] = [
     { key: "fb", icon: "💬", n: pFb, text: "phản hồi bảng lương", href: "/admin/requests" },
@@ -76,13 +65,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const stores = await Store.find({ active: true }).sort({ name: 1 }).lean();
   const now = new Date();
 
-  const showPay = can(admin, "payEstimate") && (show("payTotal") || (show("stores") && show("storePay")));
-  // bất thường chốt ca & két (có số tiền doanh thu từng ca → chỉ Admin Tổng)
-  const anomaly = admin.kind === "OWNER" && show("anomaly") ? await latestAnomalyRun().catch(() => null) : null;
-  const anomalyOpen = anomaly?.items.filter((i) => !i.resolved && i.sev >= 2) ?? [];
-  // quên chốt ca Tối 7 ngày gần nhất (hôm nay tính từ 23:15)
-  const eveningGaps = await eveningClosingGaps().catch(() => []);
-  const wxOn = show("stores") && show("weather") && (await getAiConfig()).weather.overview; // Cài đặt → AI → thời tiết
+  const showPay = show("payTotal") || (show("stores") && show("storePay"));
   const blocks = await Promise.all(
     (show("stores") || show("payTotal") ? stores : []).map(async (s) => {
       const tz = s.timezone || "Asia/Ho_Chi_Minh";
@@ -127,8 +110,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         .limit(8)
         .lean();
       // mưa / lạnh các ngày còn lại trong tuần → ca nên giảm người (theo doanh thu + thời tiết quá khứ của quán)
-      const weatherAlerts = wxOn ? await weekWeatherAlerts(String(s._id), tz).catch(() => []) : [];
-      return { s, tz, shifts, working, badges, late, absent, name, missing, month, pay, staffActs, weatherAlerts, noCoords: s.lat == null || s.lng == null };
+      return { s, tz, shifts, working, badges, late, absent, name, missing, month, pay, staffActs, noCoords: s.lat == null || s.lng == null };
     }),
   );
 
@@ -137,25 +119,13 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       <div className="flex flex-wrap items-start justify-between gap-3">
         <PageTitle sub="Tình hình chấm công hôm nay">Tổng quan</PageTitle>
         <div className="mb-4 flex flex-wrap gap-2">
-          {/* Bảng tin Bơ Sầu: nhắc việc theo ca – luôn hiện ở Tổng quan cho tiện */}
-          {can(admin, "reminders") && (
+          {/* Bảng tin: nhắc việc theo ca – luôn hiện ở Tổng quan cho tiện */}
+          {(
             <LinkButton href="/admin/reminders?new=1" variant="primary" className="py-2.5">
               <BellRing size={18} /> Nhắc nhở
               {remindersToday > 0 && <span className="rounded-full bg-accent px-1.5 text-xs font-bold text-on-accent">{remindersToday} hôm nay</span>}
             </LinkButton>
           )}
-        {show("quick") && (
-        <>
-          <LinkButton href="/admin/finance/expenses" variant="secondary" className="py-2.5">
-            <Receipt size={18} /> Nhập chi phí (sao kê / CK)
-          </LinkButton>
-          {can(admin, "goods") && (await goodsEnabled()) && (
-            <LinkButton href="/admin/goods" variant="primary" className="py-2.5">
-              <Package size={18} /> Nhận hàng các cơ sở
-            </LinkButton>
-          )}
-        </>
-        )}
         </div>
       </div>
       {show("todo") && todoTotal > 0 && (
@@ -192,56 +162,11 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         </div>
       )}
       {error === "owner-only" && <Alert tone="red">Chức năng này chỉ dành cho Admin Tổng.</Alert>}
-      {error === "forbidden" && <Alert tone="red">Bạn chưa được Admin Tổng cấp quyền cho chức năng này.</Alert>}
       {!settings.googleRefreshTokenEnc && (
         <Alert tone="orange">
           Chưa kết nối Google Drive để lưu ảnh chấm công – ảnh đang được giữ tạm.{" "}
           {admin.kind === "OWNER" ? <Link className="underline" href="/admin/settings">Kết nối ngay</Link> : "Hãy báo Admin Tổng kết nối."}
         </Alert>
-      )}
-      {anomaly && (
-        <Card>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-sm font-semibold text-accent">
-              ⚠ Bất thường chốt ca &amp; két ({anomaly.from.slice(8)}/{anomaly.from.slice(5, 7)} – {anomaly.to.slice(8)}/{anomaly.to.slice(5, 7)}){" "}
-              <Badge tone={anomalyOpen.some((i) => i.sev === 3) ? "red" : anomalyOpen.length ? "orange" : "green"}>
-                {anomalyOpen.length ? `${anomalyOpen.filter((i) => i.sev === 3).length} nghiêm trọng · ${anomalyOpen.filter((i) => i.sev === 2).length} cần xem` : "Không có"}
-              </Badge>
-            </span>
-            <Link className="text-sm text-accent underline" href="/admin/closings/anomaly">Xem tất cả →</Link>
-          </div>
-          {anomalyOpen.length > 0 && (
-            <ul className="mt-2 space-y-0.5 text-sm">
-              {anomalyOpen.slice(0, 3).map((i) => (
-                <li key={i.key}>• <b>{i.staff}</b> ({i.storeName}, {i.shiftName} {i.workDate.slice(8)}/{i.workDate.slice(5, 7)}): {i.label} – {i.detail}</li>
-              ))}
-            </ul>
-          )}
-        </Card>
-      )}
-      {eveningGaps.length > 0 && (
-        <div className="overflow-hidden rounded-2xl bg-bad-bg ring-1 ring-danger/30">
-          <Link href="/admin/closings" className="flex items-center gap-2 px-4 py-3 text-danger">
-            <Receipt size={20} className="shrink-0" />
-            <span className="flex-1 font-bold">Quên chốt ca Tối: {eveningGaps.length} ngày (7 ngày gần nhất)</span>
-            <span className="shrink-0 text-xs underline">Nhập bù ›</span>
-          </Link>
-          <ul className="divide-y divide-danger/10 border-t border-danger/20 bg-white/60 text-sm">
-            {eveningGaps.slice(0, 10).map((g) => (
-              <li key={`${g.storeId}|${g.date}`} className="px-4 py-2">
-                <b>
-                  {weekdayVi(g.date).replace("Thứ ", "T").replace("Chủ Nhật", "CN")} {g.date.slice(8)}/{g.date.slice(5, 7)}
-                </b>{" "}
-                · {g.storeName}
-                <span className="text-ink/60">
-                  {g.done.length ? ` · đã chốt ${g.done.join(", ")}` : " · chưa chốt ca nào"}
-                  {g.staff.length ? ` · làm ca tối: ${g.staff.join(", ")}` : ""}
-                </span>
-              </li>
-            ))}
-            {eveningGaps.length > 10 && <li className="px-4 py-2 text-xs text-ink/60">… và {eveningGaps.length - 10} ngày khác</li>}
-          </ul>
-        </div>
       )}
       {showPay && show("payTotal") && blocks.length > 1 && (
         <Card>
@@ -269,38 +194,6 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               <div className="rounded-xl bg-late-bg p-2"><p className="text-xs">Đi muộn</p><p className="text-xl font-bold text-warn">{b.late.length}</p></div>
               <div className="rounded-xl bg-bad-bg p-2"><p className="text-xs">Chưa đến</p><p className="text-xl font-bold text-danger">{b.absent.length}</p></div>
             </div>
-            {b.weatherAlerts.length > 0 && (
-              <div className="mt-2 rounded-xl border border-warn-line bg-warn-soft p-3 text-sm">
-                <div className="mb-1 flex flex-wrap items-baseline justify-between gap-2">
-                  <b className="text-weather-fg">🌧️ Thời tiết xấu tuần này – nên giảm ca</b>
-                  <Link className="text-xs text-accent underline" href={`/admin/schedule/${b.s._id}`}>Xem lịch xếp ca</Link>
-                </div>
-                <ul className="space-y-1">
-                  {b.weatherAlerts.map((w) => (
-                    <li key={w.date}>
-                      <b>
-                        {weekdayVi(w.date).replace("Thứ ", "T").replace("Chủ Nhật", "CN")} {w.date.slice(8)}/{w.date.slice(5, 7)}
-                      </b>{" "}
-                      · {w.warn} <span className="text-ink/60">(doanh thu thường giảm ~{w.dropPct}%)</span>
-                      {w.cuts.length ? (
-                        <ul className="mt-0.5 pl-3 text-[13px]">
-                          {w.cuts.map((c) => (
-                            <li key={c.tplId}>
-                              → Ca <b>{c.tplName}</b>: nên <b className="text-weather-fg">{c.suggest} người</b> (đang xếp {c.planned}, giảm {c.planned - c.suggest})
-                            </li>
-                          ))}
-                        </ul>
-                      ) : (
-                        !w.noData.length && <span className="text-[13px] text-ink/60"> – số người đang xếp đã hợp lý</span>
-                      )}
-                      {w.noData.length > 0 && (
-                        <span className="block pl-3 text-[12px] text-ink/50">Ca {w.noData.join(", ")}: chưa đủ doanh thu chốt ca 4 tuần để gợi ý số người – cân nhắc tự giảm.</span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
             {b.pay && show("storePay") && (
             <div className="mt-2 rounded-xl bg-cream p-3">
               <div className="flex flex-wrap items-baseline justify-between gap-2">

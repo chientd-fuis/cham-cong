@@ -5,7 +5,7 @@
 import { parseRules } from "./rules-format";
 import { geminiGenerate } from "./ocr";
 
-export const SUMMARY_PROMPT = `Bạn là quản lý quán trà sữa Tiệm Bơ Sầu. Dưới đây là NỘI QUY ĐẦY ĐỦ của quán.
+export const SUMMARY_PROMPT = `Bạn là quản lý quán Durian House. Dưới đây là NỘI QUY ĐẦY ĐỦ của quán.
 Hãy viết BẢN TÓM TẮT cho nhân viên đọc nhanh trên điện thoại:
 - Khoảng 10 điều (tối đa 12), mỗi điều 1–2 câu ngắn, ưu tiên điều quan trọng nhất trước.
 - GIỮ NGUYÊN các con số: giờ giấc, số phút, mức phạt, số tiền, số giờ báo trước. KHÔNG bịa thêm quy định, con số không có trong nội quy.

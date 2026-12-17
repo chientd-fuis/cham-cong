@@ -3,7 +3,7 @@ import { track } from "@/lib/error-log";
 import { revalidatePath } from "next/cache";
 import { connectDB } from "@/lib/db";
 import { Attendance } from "@/lib/models";
-import { assertPerm } from "@/lib/guards";
+import { assertAdmin } from "@/lib/guards";
 import { adminActor } from "@/lib/admin-session";
 import { audit } from "@/lib/audit";
 import { assertNotLocked, payStoreOf, storeTz } from "@/lib/attendance";
@@ -18,7 +18,7 @@ import { errMsg, str, type FormState } from "./types";
  */
 async function resolveOvertime__(_: FormState, fd: FormData): Promise<FormState> {
   try {
-    const admin = await assertPerm("adjustments");
+    const admin = await assertAdmin();
     await connectDB();
     const a = await Attendance.findById(str(fd.get("id"))).lean();
     if (!a?.overtime || a.overtime.status !== "PENDING") return { error: "Yêu cầu không còn chờ xác nhận" };

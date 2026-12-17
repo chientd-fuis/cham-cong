@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Types } from "mongoose";
-import { Attendance, RevenueGap, UnpaidOrder } from "@/lib/models";
+import { Attendance } from "@/lib/models";
 import { payStoreFilter } from "@/lib/attendance";
 import { hoursVi, vnd } from "@/lib/format";
 import { viMonth } from "@/lib/time";
@@ -56,7 +56,7 @@ function Section({ icon, title, hint, rows, empty, tone = "good" }: { icon: stri
 export default async function PayrollInsights({ storeId, month, items, bps }: { storeId: Types.ObjectId; month: string; items: Item[]; bps: Bp[] }) {
   const id = String(storeId);
   const nameOf = new Map(items.map((i) => [String(i.userId), i.name]));
-  const [lateAgg, missing, gaps, unpaid] = await Promise.all([
+  const [lateAgg, missing] = await Promise.all([
     // tổng phút đi muộn từng người (lượt tính lương cho cơ sở này)
     Attendance.aggregate<{ _id: unknown; m: number }>([
       { $match: { month, lateMinutes: { $gt: 0 }, ...payStoreFilter(storeId) } },
@@ -66,10 +66,6 @@ export default async function PayrollInsights({ storeId, month, items, bps }: { 
       { $match: { month, status: "MISSING_CHECKOUT", ...payStoreFilter(storeId) } },
       { $group: { _id: "$userId", n: { $sum: 1 } } },
     ]),
-    RevenueGap.find({ storeId, month }).select("date parts status").lean(),
-    UnpaidOrder.find({ storeId, date: { $regex: `^${month}` }, status: { $nin: ["PAID", "DISMISSED"] } })
-      .select("userId name amount status")
-      .lean(),
   ]);
   const lateMin = new Map(lateAgg.map((x) => [String(x._id), x.m]));
 
@@ -133,45 +129,13 @@ export default async function PayrollInsights({ storeId, month, items, bps }: { 
     .slice(0, TOP)
     .map((i) => ({ key: String(i.userId), name: i.name, main: vnd(i.totalBonus) }));
 
-  // ---- thu ngân gây thất thoát: thiếu tiền theo ca chốt (Bù doanh thu – phần chia cho từng ca) + đơn chưa thanh toán chưa đòi được
-  const loss = new Map<string, { name: string; short: number; days: Set<string>; unpaid: number; unpaidN: number }>();
-  const get = (uid: string, name: string) => {
-    const x = loss.get(uid) ?? { name: nameOf.get(uid) ?? name ?? "?", short: 0, days: new Set<string>(), unpaid: 0, unpaidN: 0 };
-    loss.set(uid, x);
-    return x;
-  };
-  for (const g of gaps)
-    for (const p of g.parts ?? []) {
-      if (!p.userId || !(p.amount && p.amount < 0)) continue;
-      const x = get(String(p.userId), p.name ?? "?");
-      x.short += -p.amount;
-      x.days.add(g.date);
-    }
-  for (const u of unpaid) {
-    if (!u.userId) continue;
-    const x = get(String(u.userId), u.name ?? "?");
-    x.unpaid += u.amount ?? 0;
-    x.unpaidN++;
-  }
-  const leaky = [...loss.entries()]
-    .map(([k, x]) => ({ k, x, sum: x.short + x.unpaid }))
-    .filter((r) => r.sum > 0 || r.x.unpaidN > 0)
-    .sort((a, b) => b.sum - a.sum)
-    .slice(0, TOP)
-    .map(({ k, x, sum }) => ({
-      key: k,
-      name: x.name,
-      main: vnd(sum),
-      sub: [x.short ? `thiếu tiền ${vnd(x.short)} (${x.days.size} ngày)` : "", x.unpaidN ? `đơn chưa TT ${x.unpaidN} đơn ${x.unpaid ? vnd(x.unpaid) : ""}` : ""].filter(Boolean).join(" · "),
-    }));
-
   return (
     <details className="group rounded-2xl bg-card ring-1 ring-line">
       <summary className="flex cursor-pointer list-none items-center gap-2 p-4 select-none [&::-webkit-details-marker]:hidden">
         <span className="text-lg">📊</span>
         <span className="min-w-0 flex-1">
           <b className="text-accent">Tổng hợp nhân viên tháng {viMonth(month)}</b>
-          <span className="block text-xs text-ink/60">Chăm chỉ nhất · đúng giờ / đi muộn · quên check-out · bị phạt nhiều · được thưởng · thu ngân gây thất thoát</span>
+          <span className="block text-xs text-ink/60">Chăm chỉ nhất · đúng giờ / đi muộn · quên check-out · bị phạt nhiều · được thưởng</span>
         </span>
         <span className="shrink-0 rounded-lg bg-mute-bg px-2.5 py-1 text-xs font-semibold text-ink/70 group-open:hidden">Bấm để xem ▾</span>
         <span className="hidden shrink-0 rounded-lg bg-mute-bg px-2.5 py-1 text-xs font-semibold text-ink/70 group-open:inline">Thu gọn ▴</span>
@@ -183,16 +147,6 @@ export default async function PayrollInsights({ storeId, month, items, bps }: { 
         <Section icon="🚪" title="Quên check-out nhiều nhất" hint="Lượt bị đánh dấu quên check-out" rows={forgot} empty="Không ai quên check-out" tone="warn" />
         <Section icon="🔻" title="Dính phạt nhiều nhất" hint="Tổng tiền phạt tháng · số lần · lý do hay gặp" rows={penalized} empty="Không ai bị phạt" tone="bad" />
         <Section icon="🎁" title="Được thưởng nhiều nhất" hint="Tổng tiền thưởng tháng" rows={rewarded} empty="Chưa có thưởng" />
-        <div className="md:col-span-2 xl:col-span-3">
-          <Section
-            icon="💸"
-            title="Thu ngân gây thất thoát nhiều nhất"
-            hint="Thiếu tiền theo ca chốt (phần chia cho từng ca ở Bù doanh thu, kể cả đã duyệt / không phạt) + đơn chưa thanh toán chưa đòi được"
-            rows={leaky}
-            empty="Không có thất thoát ghi nhận"
-            tone="bad"
-          />
-        </div>
       </div>
     </details>
   );

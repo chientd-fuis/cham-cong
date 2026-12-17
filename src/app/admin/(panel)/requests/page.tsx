@@ -1,12 +1,11 @@
 import { requireAdmin } from "@/lib/guards";
-import { can } from "@/lib/permissions";
 import { AdjustmentRequest, Attendance, CoverRequest, PayrollFeedback, ProbationRequest, Store, User } from "@/lib/models";
 import { resolveOvertime } from "../../actions/overtime";
 import { resolveSupport } from "../../actions/support";
 import { resolveProbation } from "../../actions/probation";
 import { probationConfig, trialShiftLines } from "@/lib/probation";
 import { extraKinds, hoursShort, OVERTIME_GRACE_MIN } from "@/lib/overtime";
-import { adminDirectory, APPROVE_PERM } from "@/lib/admin-stores";
+import { adminDirectory } from "@/lib/admin-stores";
 import { attendancesNear, attText, compareWarnings, dayAttendances, findOverlap, pickTarget, requestWindow } from "@/lib/adjustment";
 import { findShiftFor } from "@/lib/attendance";
 import { getSettings } from "@/lib/settings";
@@ -20,15 +19,12 @@ import { ApproveRejectForm } from "@/components/ApproveRejectForm";
 import { Badge, Card, Empty, Input, PageTitle } from "@/components/ui";
 import { replyFeedback, resolveAdjustment } from "../../actions/ops";
 import TimeInput from "@/components/TimeInput";
-import RevenueGapCard from "./RevenueGapCard";
-import UnpaidCard from "./UnpaidCard";
 
 export const dynamic = "force-dynamic";
 
 /** Yêu cầu điều chỉnh chấm công + phản hồi bảng lương của nhân viên */
 export default async function RequestsPage() {
   const admin = await requireAdmin();
-  const canAdj = can(admin, "adjustments"); // duyệt chấm công bù: Admin Tổng hoặc admin được cấp quyền
   const [covers, coversDone, reqs, done, fbs] = await Promise.all([
     CoverRequest.find({ status: "PENDING" }).sort({ date: 1 }).lean(),
     CoverRequest.find({ status: { $ne: "PENDING" } }).sort({ decidedAt: -1 }).limit(10).lean(),
@@ -91,15 +87,13 @@ export default async function RequestsPage() {
   // ai cần xác nhận (admin quản lý cơ sở có quyền duyệt) – yêu cầu của chính người đang xem thì tô cam
   const who = await adminDirectory();
   const me = admin.kind === "OWNER" ? "Admin Tổng" : admin.name;
-  const Who = ({ storeId, perm }: { storeId: unknown; perm: string | null }) => {
-    const names = who(storeId, perm);
+  const Who = ({ storeId }: { storeId: unknown }) => {
+    const names = who(storeId);
     return <p className={`text-xs ${names.includes(me) ? "font-semibold text-warn" : "text-ink/60"}`}>👤 Cần {names.join(", ")} xác nhận</p>;
   };
   return (
     <>
       <PageTitle>Yêu cầu từ nhân viên</PageTitle>
-      <UnpaidCard canDecide={can(admin, "revenue")} who={(storeId) => who(storeId, "revenue")} />
-      <RevenueGapCard canDecide={can(admin, "revenue")} who={(storeId) => who(storeId, "revenue")} />
       {(probs.length > 0 || probsDone.length > 0) && (
         <Card title={`🟣 Thử việc chờ xác nhận (${probs.length})`} className="mb-4">
           <p className="mb-2 text-xs text-ink/60">
@@ -136,7 +130,7 @@ export default async function RequestsPage() {
                     <p className="font-semibold text-violet-fg">
                       {trial ? "Có nhận nhân viên làm tiếp không?" : `Áp dụng lương chính thức 22.000đ/giờ từ ${p.periodEnd ? viDate(p.periodEnd) : "ngày hết thử việc"}?`}
                     </p>
-                    <Who storeId={p.storeId} perm={APPROVE_PERM.probation} />
+                    <Who storeId={p.storeId} />
                     <ApproveRejectForm
                       action={resolveProbation}
                       approveLabel={trial ? "Nhận" : "Đồng ý lương 22k"}
@@ -174,9 +168,8 @@ export default async function RequestsPage() {
         <p id="ngoai-gio" className="mb-2 text-xs text-ink/60">
           Gồm: <b>ra muộn</b> quá giờ hết ca được xếp hơn {OVERTIME_GRACE_MIN} phút · <b>vào sớm</b> trước giờ ca làm tăng giờ công · <b>ngoài ca</b> (không được xếp ca).
           Mặc định <b>vẫn tính công</b> (đã cộng vào bảng lương). <b>Duyệt</b> = giữ nguyên. <b>Từ chối</b> = bỏ phần ngoài giờ: tính từ đầu ca / tới hết ca, lượt ngoài ca
-          thành 0 giờ. Mỗi yêu cầu ghi tên admin quản lý cơ sở để gắn trách nhiệm – admin nào được cấp quyền cũng duyệt được.
+          thành 0 giờ. Mỗi yêu cầu ghi tên admin quản lý cơ sở để gắn trách nhiệm – admin nào cũng duyệt được.
         </p>
-        {!canAdj && ots.length > 0 && <p className="mb-2 text-xs text-warn">Cần quyền &quot;Duyệt yêu cầu chấm công bù&quot; để xác nhận – bạn chỉ xem.</p>}
         {ots.length === 0 ? (
           <Empty>Không có giờ làm ngoài giờ chờ xác nhận</Empty>
         ) : (
@@ -213,8 +206,8 @@ export default async function RequestsPage() {
                     </>
                   ) : null}
                 </p>
-                <Who storeId={a.storeId} perm={APPROVE_PERM.overtime} />
-                {canAdj && (
+                <Who storeId={a.storeId} />
+                {(
                   <ApproveRejectForm action={resolveOvertime} approveLabel={a.overtime?.outOfShift ? "Duyệt công ngoài ca" : "Duyệt ngoài giờ"} placeholder="Ghi chú (tuỳ chọn)">
                     <input type="hidden" name="id" value={String(a._id)} />
                   </ApproveRejectForm>
@@ -246,7 +239,6 @@ export default async function RequestsPage() {
           Nhân viên tự check-in ở cơ sở khác cơ sở gốc khi chưa được xếp ca hỗ trợ. Mặc định <b>vẫn tính công</b> (lương do cơ sở gốc trả).{" "}
           <b>Duyệt</b> = giữ nguyên. <b>Từ chối</b> = lượt này 0 giờ. Lần sau xếp ca hỗ trợ trước thì không cần duyệt.
         </p>
-        {!canAdj && sups.length > 0 && <p className="mb-2 text-xs text-warn">Cần quyền &quot;Duyệt yêu cầu chấm công bù&quot; để xác nhận – bạn chỉ xem.</p>}
         {sups.length === 0 ? (
           <Empty>Không có yêu cầu hỗ trợ cơ sở</Empty>
         ) : (
@@ -263,8 +255,8 @@ export default async function RequestsPage() {
                   vào <b>{hm(a.checkInAt, a.storeId)}</b> → ra <b>{a.checkOutAt ? hm(a.checkOutAt, a.storeId) : a.status === "OPEN" ? "đang làm" : "quên check-out"}</b>
                   {a.checkOutAt ? <span className="text-xs text-ink/70"> · đang tính {a.roundedHours ?? 0}h công</span> : null}
                 </p>
-                <Who storeId={a.storeId} perm={APPROVE_PERM.support} />
-                {canAdj && (
+                <Who storeId={a.storeId} />
+                {(
                   <ApproveRejectForm action={resolveSupport} approveLabel="Duyệt hỗ trợ" placeholder="Ghi chú (tuỳ chọn)">
                     <input type="hidden" name="id" value={String(a._id)} />
                   </ApproveRejectForm>
@@ -322,7 +314,7 @@ export default async function RequestsPage() {
                 )}
                 {c.note && <p className="text-ink/70">Lời nhắn: {c.note}</p>}
                 <p className="text-xs text-ink/50">Gửi {viDateTime(c.createdAt)}</p>
-                <Who storeId={c.storeId} perm={APPROVE_PERM.cover} />
+                <Who storeId={c.storeId} />
                 <ApproveRejectForm action={resolveCover} approveLabel={c.kind === "SWAP" ? "Duyệt – đổi ca" : "Duyệt – chuyển ca"}>
                   <input type="hidden" name="id" value={String(c._id)} />
                 </ApproveRejectForm>
@@ -356,9 +348,6 @@ export default async function RequestsPage() {
         )}
       </Card>
       <Card title={`Yêu cầu chấm công bù chờ duyệt (${reqs.length})`}>
-        {!canAdj && reqs.length > 0 && (
-          <p className="mb-2 text-xs text-warn">Chỉ Admin Tổng hoặc admin được Admin Tổng cấp quyền &quot;Duyệt yêu cầu chấm công bù&quot; mới duyệt được – bạn chỉ xem.</p>
-        )}
         {reqs.length === 0 ? (
           <Empty>Không có yêu cầu</Empty>
         ) : (
@@ -453,8 +442,8 @@ export default async function RequestsPage() {
                     </p>
                   ))}
                 </div>
-                <Who storeId={r.storeId} perm={APPROVE_PERM.adjustment} />
-                {canAdj && (
+                <Who storeId={r.storeId} />
+                {(
                 <ApproveRejectForm action={resolveAdjustment} approveLabel={kind === "EDIT" ? "Duyệt – sửa lượt này" : kind === "MISSING" ? "Duyệt – thêm lượt" : "Duyệt & ghi nhận"}>
                   <input type="hidden" name="id" value={String(r._id)} />
                   {/* yêu cầu kiểu cũ: chọn lượt sẽ sửa (ngày làm 2 ca có nhiều lượt) – máy chọn sẵn theo giờ, admin đổi được */}

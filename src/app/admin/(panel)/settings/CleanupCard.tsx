@@ -189,8 +189,7 @@ export default function CleanupCard({
         {danger && (
           <Alert tone="red">
             <b>Đang chọn xoá cả dữ liệu {opts.beforeMonth > cur ? `tháng này (${vm(cur)})` : `tháng trước (${vm(prevMonthOf(cur))})`}</b> – tháng còn đang tính lương / đối soát.
-            Xoá <b>chốt ca &amp; doanh thu từng ca</b> sẽ làm mất số liệu Doanh thu theo ngày, Lãi lỗ, báo cáo của những ngày đó (Google Sheet vẫn giữ tổng ngày đã ghi);
-            xoá <b>ảnh</b> thì không xem lại được ảnh chấm công / chốt ca. Đơn & ca của các ngày sắp tới vẫn được giữ.
+            Xoá <b>ảnh</b> thì không xem lại được ảnh chấm công. Đơn & ca của các ngày sắp tới vẫn được giữ.
             <label className="mt-2 flex items-center gap-2 font-semibold">
               <input type="checkbox" className="accent-danger" checked={ack} onChange={(e) => setAck(e.target.checked)} /> Tôi hiểu, vẫn muốn xoá
             </label>
@@ -242,7 +241,7 @@ export default function CleanupCard({
             <b>Tự dọn mỗi tháng</b>
             <span className="block text-xs text-ink/60">
               Đầu mỗi tháng tự xoá các loại an toàn ({CLEANUP_ITEMS.filter((i) => AUTO_KEYS_UI.includes(i.key)).map((i) => i.label.toLowerCase()).join(", ")}) của dữ liệu cũ hơn 2 tháng, rồi báo
-              kết quả + dung lượng vào nhóm Telegram Quản lý doanh thu. Ảnh, chốt ca, tài khoản, thiết bị vẫn phải dọn tay.
+              kết quả + dung lượng vào nhóm Telegram nhận yêu cầu. Ảnh, tài khoản, thiết bị vẫn phải dọn tay.
             </span>
           </span>
         </label>

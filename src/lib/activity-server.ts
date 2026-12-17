@@ -1,5 +1,5 @@
 import { connectDB } from "./db";
-import { AdminActivity, Attendance, CoverRequest, Device, ShiftAssignment, ShiftClosing, ShiftTemplate, Store, User } from "./models";
+import { AdminActivity, Attendance, CoverRequest, Device, ShiftAssignment, ShiftTemplate, Store, User } from "./models";
 import { actionMeta, describe, refsOf, type Names } from "./activity";
 import type { Actor } from "./audit";
 
@@ -24,10 +24,6 @@ async function enrich(target: { type: string; id?: string } | undefined, d: Data
       if (d.userId && d.checkInAt) return d;
       const a = await q(Attendance.findById(id).select("userId storeId checkInAt checkOutAt").lean());
       return a ? { userId: a.userId, storeId: a.storeId, checkInAt: a.checkInAt, checkOutAt: a.checkOutAt, ...d } : d;
-    }
-    case "ShiftClosing": {
-      const c = await q(ShiftClosing.findById(id).select("storeId workDate shiftName").lean());
-      return c ? { storeId: c.storeId, workDate: c.workDate, shiftName: c.shiftName, ...d } : d;
     }
     case "CoverRequest": {
       const c = await q(CoverRequest.findById(id).select("fromUserId toUserId date shiftName").lean());
@@ -62,7 +58,7 @@ async function summarize(action: string, target?: { type: string; id?: string },
   ]);
   const names: Names = {
     users: new Map(users.map((u) => [String(u._id), u.name || "?"])),
-    stores: new Map(stores.map((s) => [String(s._id), s.name.replace(/^TBS\s*/i, "")])),
+    stores: new Map(stores.map((s) => [String(s._id), s.name.replace(/^(?:Durian House|DH)\s+/i, "")])),
   };
   const storeId = d.storeId && /^[a-f0-9]{24}$/i.test(String(d.storeId)) ? String(d.storeId) : undefined;
   return { summary: describe(action, d, names), storeId };
@@ -98,7 +94,7 @@ export async function recordActivity(actor: Actor, action: string, target?: { ty
     ]);
     const names: Names = {
       users: new Map(users.map((u) => [String(u._id), u.name || "?"])),
-      stores: new Map(stores.map((s) => [String(s._id), s.name.replace(/^TBS\s*/i, "")])),
+      stores: new Map(stores.map((s) => [String(s._id), s.name.replace(/^(?:Durian House|DH)\s+/i, "")])),
     };
     await AdminActivity.create({
       sid: actor.sid,

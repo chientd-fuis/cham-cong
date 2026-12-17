@@ -4,7 +4,7 @@ import { computeFields, shiftBlock } from "./attendance";
 import { requestChatId, requestKindOn } from "./request-notify";
 import { sendTelegramText, telegramConfigured } from "./telegram";
 import { localTime, viDate, weekdayVi } from "./time";
-import { APPROVE_PERM, responsibleAdminNames } from "./admin-stores";
+import { responsibleAdminNames } from "./admin-stores";
 import { getSettings } from "./settings";
 import { roundedHours } from "./calc";
 
@@ -129,13 +129,13 @@ export async function flagOvertime(attendanceId: Types.ObjectId, tz: string, inf
       const store = await Store.findById(info.storeId).select("telegramAttendanceChatId").lean();
       const chatId = await requestChatId(store); // nhóm yêu cầu (không gửi nhóm chấm công nữa)
       if (!chatId) return;
-      // admin quản lý cơ sở này (Quản lý admin → Cơ sở quản lý) có quyền duyệt chấm công
-      const admins = await responsibleAdminNames(info.storeId, APPROVE_PERM.overtime);
+      // admin quản lý cơ sở này (Quản lý admin → Cơ sở quản lý)
+      const admins = await responsibleAdminNames(info.storeId);
       await sendTelegramText(
         chatId,
         [
           ot.outOfShift ? "⏱ LÀM NGOÀI CA – CẦN ADMIN XÁC NHẬN" : "⏱ LÀM NGOÀI GIỜ – CẦN ADMIN XÁC NHẬN",
-          `🏪 Cơ sở: ${info.storeName.replace(/^TBS\s+/i, "")}`,
+          `🏪 Cơ sở: ${info.storeName.replace(/^(?:Durian House|DH)\s+/i, "")}`,
           `👤 Nhân viên: ${info.employeeName}`,
           `📅 Ngày: ${viDate(a.workDate).slice(0, 5)} (${weekdayVi(a.workDate)})`,
           ot.outOfShift

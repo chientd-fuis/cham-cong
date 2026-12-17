@@ -1,5 +1,5 @@
 /* Chấm công hộ hàng loạt: đọc file Excel chấm công (mỗi nhân viên 1 sheet), kết quả AI đọc ảnh, sinh lượt theo ca. Hàm thuần – test được. */
-import { foldVi } from "./finance";
+import { foldVi } from "./text";
 
 /** 1 lượt làm việc đọc được (chưa gắn nhân viên). */
 export type ImportSession = {

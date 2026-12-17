@@ -8,7 +8,7 @@ import { getSettings } from "./settings";
 /* Google Drive (OAuth bằng Google account của Admin Tổng) – chỉ dùng lưu ảnh chấm công. Spec 2.1, 6.1 */
 
 export const DRIVE_SCOPES = ["https://www.googleapis.com/auth/drive.file", "openid", "email"];
-const ROOT_FOLDER_NAME = "TBS Chấm công";
+const ROOT_FOLDER_NAME = "Durian House";
 
 function redirectUri() {
   return `${process.env.NEXTAUTH_URL}/api/google/callback`;
@@ -24,7 +24,6 @@ export function driveConsentUrl(state: string) {
     prompt: "consent",
     scope: DRIVE_SCOPES,
     state,
-    login_hint: process.env.OWNER_EMAIL,
   });
 }
 
@@ -186,9 +185,6 @@ export async function retryPendingPhotos(limit = 30) {
         const field = dir === "out" ? "checkOutPhotoId" : "checkInPhotoId";
         const pend = dir === "out" ? "checkOutPendingPhotoId" : "checkInPendingPhotoId";
         await Attendance.updateOne({ _id: id }, { $set: { [field]: driveId }, $unset: { [pend]: 1 } });
-      } else if (kind === "closing") {
-        const { ShiftClosing } = await import("./models");
-        await ShiftClosing.updateOne({ _id: id, "photos.pendingId": p._id }, { $set: { "photos.$.driveId": driveId }, $unset: { "photos.$.pendingId": 1 } });
       } else if (kind === "face") {
         await FaceProfile.updateOne({ userId: id }, { $set: { imageDriveId: driveId }, $unset: { pendingPhotoId: 1 } });
       }

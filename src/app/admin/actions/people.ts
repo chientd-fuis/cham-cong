@@ -3,8 +3,7 @@ import { track } from "@/lib/error-log";
 import { revalidatePath } from "next/cache";
 import { connectDB } from "@/lib/db";
 import { AdminAccount, Device, ProbationRequest, SalaryHistory, Store, User, WageHistory } from "@/lib/models";
-import { assertAdmin, assertOwner, assertPerm } from "@/lib/guards";
-import { can } from "@/lib/permissions";
+import { assertAdmin, assertOwner } from "@/lib/guards";
 import { isOwnerEmail } from "@/lib/auth";
 import { isPayType, payTermsAt, type PayType } from "@/lib/salary";
 import { adminActor } from "@/lib/admin-session";
@@ -18,7 +17,7 @@ import { makeOfficial, PROBATION_WAGE } from "@/lib/probation";
 /* ===== Duyệt đăng ký (spec 3.1) ===== */
 async function approveUser__(_: FormState, fd: FormData): Promise<FormState> {
   try {
-    const admin = await assertPerm("employees.approve");
+    const admin = await assertAdmin();
     await connectDB();
     const user = await User.findById(str(fd.get("userId")));
     if (!user || user.status !== "PENDING") return { error: "Đăng ký không còn ở trạng thái chờ duyệt" };
@@ -52,7 +51,7 @@ async function approveUser__(_: FormState, fd: FormData): Promise<FormState> {
  */
 async function probationAction__(_: FormState, fd: FormData): Promise<FormState> {
   try {
-    const admin = await assertPerm("employees.pay");
+    const admin = await assertAdmin();
     await connectDB();
     const user = await User.findById(str(fd.get("userId")));
     if (!user) return { error: "Không tìm thấy nhân viên" };
@@ -96,7 +95,7 @@ async function probationAction__(_: FormState, fd: FormData): Promise<FormState>
 
 async function rejectUser__(_: FormState, fd: FormData): Promise<FormState> {
   try {
-    const admin = await assertPerm("employees.approve");
+    const admin = await assertAdmin();
     const reason = str(fd.get("reason"));
     const user = await User.findById(str(fd.get("userId")));
     if (!user) return { error: "Không tìm thấy" };
@@ -141,7 +140,7 @@ async function applyPayTerms(user: UserInstance, payType: PayType, monthlySalary
 /** Card "Hình thức lương" ở Chi tiết nhân viên. */
 async function setPayTerms__(_: FormState, fd: FormData): Promise<FormState> {
   try {
-    const admin = await assertPerm("employees.pay");
+    const admin = await assertAdmin();
     await connectDB();
     const user = await User.findById(str(fd.get("userId")));
     if (!user) return { error: "Không tìm thấy nhân viên" };
@@ -162,8 +161,8 @@ async function setPayTerms__(_: FormState, fd: FormData): Promise<FormState> {
 }
 
 /**
- * Admin Tổng: tạo hồ sơ nhân viên cho 1 admin (cùng Gmail) để admin có dòng trong bảng lương.
- * Gmail đã có hồ sơ nhân viên → dùng lại hồ sơ đó (đánh dấu admin, kích hoạt, đặt lương).
+ * Admin Tổng: tạo hồ sơ nhân viên cho 1 admin (cùng tài khoản) để admin có dòng trong bảng lương.
+ * Tài khoản đã có hồ sơ nhân viên → dùng lại hồ sơ đó (đánh dấu admin, kích hoạt, đặt lương).
  */
 async function createAdminStaff__(_: FormState, fd: FormData): Promise<FormState> {
   try {
@@ -202,7 +201,7 @@ async function createAdminStaff__(_: FormState, fd: FormData): Promise<FormState
 /* ===== Quản lý nhân viên (spec 3.3) ===== */
 async function updateEmployee__(_: FormState, fd: FormData): Promise<FormState> {
   try {
-    const admin = await assertPerm("employees.edit");
+    const admin = await assertAdmin();
     const user = await User.findById(str(fd.get("userId")));
     if (!user) return { error: "Không tìm thấy nhân viên" };
     const before = { name: user.name, phone: user.phone, bankName: user.bankName, storeId: String(user.storeId), status: user.status };
@@ -236,7 +235,7 @@ async function updateEmployee__(_: FormState, fd: FormData): Promise<FormState> 
 /** Đổi lương giờ có ngày hiệu lực (hỗ trợ đổi lương giữa tháng). */
 async function setWage__(_: FormState, fd: FormData): Promise<FormState> {
   try {
-    const admin = await assertPerm("employees.pay");
+    const admin = await assertAdmin();
     const user = await User.findById(str(fd.get("userId")));
     if (!user) return { error: "Không tìm thấy nhân viên" };
     const wage = num(fd.get("hourlyWage"));
@@ -258,7 +257,7 @@ async function setWage__(_: FormState, fd: FormData): Promise<FormState> {
 /* ===== Thiết bị (spec 4.1.1) ===== */
 async function deviceAction__(_: FormState, fd: FormData): Promise<FormState> {
   try {
-    const admin = await assertPerm("employees.approve");
+    const admin = await assertAdmin();
     const id = str(fd.get("deviceRefId"));
     const op = str(fd.get("op"));
     const dev = await Device.findById(id);
@@ -282,7 +281,7 @@ async function deviceAction__(_: FormState, fd: FormData): Promise<FormState> {
 /** Chi tiết nhân viên → Thiết bị: tắt nhận diện thiết bị riêng / số thiết bị tối đa riêng (trống = theo Cài đặt chung). */
 async function setDevicePolicy__(_: FormState, fd: FormData): Promise<FormState> {
   try {
-    const admin = await assertPerm("employees.approve");
+    const admin = await assertAdmin();
     const user = await User.findById(str(fd.get("userId")));
     if (!user) return { error: "Không tìm thấy nhân viên" };
     const raw = str(fd.get("maxDevices"));
@@ -308,34 +307,10 @@ async function setDevicePolicy__(_: FormState, fd: FormData): Promise<FormState>
   }
 }
 
-/* ===== Chuyển tài khoản: dữ liệu Gmail cũ → Gmail mới, rồi xoá tài khoản cũ ===== */
-async function previewAccountTransfer__(fromId: string, toId: string) {
-  try {
-    await assertPerm("employees.merge");
-    const { previewMerge } = await import("@/lib/account-merge");
-    return { ok: true as const, preview: await previewMerge(fromId, toId) };
-  } catch (e) {
-    return { ok: false as const, error: (e as Error).message };
-  }
-}
-
-async function transferAccount__(fromId: string, toId: string) {
-  try {
-    const admin = await assertPerm("employees.merge");
-    const { mergeUserAccount } = await import("@/lib/account-merge");
-    const r = await mergeUserAccount(fromId, toId);
-    await audit(adminActor(admin), "user.transfer", { type: "User", id: toId }, { userId: fromId, email: r.fromEmail }, { userId: toId, email: r.toEmail, moved: r.moved });
-    revalidatePath("/admin", "layout");
-    return { ok: true as const, toId };
-  } catch (e) {
-    return { ok: false as const, error: (e as Error).message };
-  }
-}
-
 /* ===== Cấp quyền quản lý cho nhân viên (xếp ca / thưởng-phạt / duyệt đổi ca-làm hộ) ===== */
 async function setStaffPerms__(_: FormState, fd: FormData): Promise<FormState> {
   try {
-    const admin = await assertPerm("employees.staffPerms");
+    const admin = await assertAdmin();
     const { isStaffPerm } = await import("@/lib/permissions");
     const user = await User.findById(str(fd.get("userId")));
     if (!user) return { error: "Không tìm thấy nhân viên" };
@@ -370,7 +345,7 @@ async function makeOfflineStaff(
   if (payType === "FULLTIME" && !((input.monthlySalary ?? 0) > 0)) throw new Error("Nhập lương cứng / tháng");
   await connectDB();
   const user = new User({
-    // email giả (không đăng nhập được bằng Google) – sau này có Gmail thì dùng "Chuyển sang tài khoản Gmail mới"
+    // email nội bộ – hồ sơ chỉ để nhập chấm công / tính lương, không đăng nhập
     email: `nv-${randomUUID()}@khong-dang-nhap.local`,
     name,
     phone: input.phone ?? "",
@@ -392,7 +367,7 @@ async function makeOfflineStaff(
 /** Form ở trang Nhân viên. */
 async function createOfflineStaff__(_: FormState, fd: FormData): Promise<FormState> {
   try {
-    const admin = await assertPerm("employees.edit");
+    const admin = await assertAdmin();
     await makeOfflineStaff(admin, {
       name: str(fd.get("name")),
       storeId: str(fd.get("storeId")),
@@ -412,7 +387,7 @@ async function createOfflineStaff__(_: FormState, fd: FormData): Promise<FormSta
 /** Tạo nhanh từ màn Import Excel (sheet không khớp nhân viên nào) → trả id để gán luôn. */
 async function quickCreateOfflineStaff__(name: string, storeId: string, hourlyWage: number): Promise<{ id?: string; name?: string; error?: string }> {
   try {
-    const admin = await assertPerm("employees.edit");
+    const admin = await assertAdmin();
     const u = await makeOfflineStaff(admin, { name, storeId, hourlyWage, active: false });
     return { id: String(u._id), name: u.name };
   } catch (e) {
@@ -426,7 +401,7 @@ async function quickCreateOfflineStaff__(name: string, storeId: string, hourlyWa
  */
 async function quickEditEmployee__(_: FormState, fd: FormData): Promise<FormState> {
   try {
-    const admin = await assertPerm("employees.edit");
+    const admin = await assertAdmin();
     await connectDB();
     const user = await User.findById(str(fd.get("userId")));
     if (!user) return { error: "Không tìm thấy nhân viên" };
@@ -443,7 +418,6 @@ async function quickEditEmployee__(_: FormState, fd: FormData): Promise<FormStat
       payType !== (user.payType ?? "HOURLY") ||
       (payType === "HOURLY" && wage !== user.hourlyWage) ||
       (payType === "FULLTIME" && Math.round(num(fd.get("monthlySalary"))) !== (user.monthlySalary ?? 0));
-    if (payChanged && !can(admin, "employees.pay")) return { error: "Bạn chưa được Admin Tổng cấp quyền đổi lương" };
     user.name = name;
     // hình thức lương đổi theo tháng (tháng của ngày hiệu lực)
     await applyPayTerms(user, payType, num(fd.get("monthlySalary")), from.slice(0, 7), adminActor(admin).name, dec(fd.get("paidLeaveDays")));
@@ -473,8 +447,6 @@ export async function updateEmployee(...a: Parameters<typeof updateEmployee__>) 
 export async function setWage(...a: Parameters<typeof setWage__>) { return track("Admin › Nhân viên", "setWage", () => setWage__(...a)); }
 export async function setDevicePolicy(...a: Parameters<typeof setDevicePolicy__>) { return track("Admin › Nhân viên", "setDevicePolicy", () => setDevicePolicy__(...a)); }
 export async function deviceAction(...a: Parameters<typeof deviceAction__>) { return track("Admin › Nhân viên", "deviceAction", () => deviceAction__(...a)); }
-export async function previewAccountTransfer(...a: Parameters<typeof previewAccountTransfer__>) { return track("Admin › Nhân viên", "previewAccountTransfer", () => previewAccountTransfer__(...a)); }
-export async function transferAccount(...a: Parameters<typeof transferAccount__>) { return track("Admin › Nhân viên", "transferAccount", () => transferAccount__(...a)); }
 export async function setStaffPerms(...a: Parameters<typeof setStaffPerms__>) { return track("Admin › Nhân viên", "setStaffPerms", () => setStaffPerms__(...a)); }
 export async function createOfflineStaff(...a: Parameters<typeof createOfflineStaff__>) { return track("Admin › Nhân viên", "createOfflineStaff", () => createOfflineStaff__(...a)); }
 export async function quickCreateOfflineStaff(...a: Parameters<typeof quickCreateOfflineStaff__>) { return track("Admin › Nhân viên", "quickCreateOfflineStaff", () => quickCreateOfflineStaff__(...a)); }

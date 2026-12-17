@@ -3,7 +3,7 @@ import { Store } from "./models";
 import { sendPhotosToTelegram, sendTelegramText, telegramConfigured } from "./telegram";
 import { localTime, viDate, weekdayVi } from "./time";
 
-/* Thông báo chấm công vào NHÓM CHẤM CÔNG trên Telegram (khác nhóm chốt ca). */
+/* Thông báo chấm công vào NHÓM CHẤM CÔNG trên Telegram. */
 
 export type AttendanceNotice = {
   action: "CHECK_IN" | "CHECK_OUT";
@@ -41,8 +41,8 @@ export function formatAttendanceCaption(n: AttendanceNotice) {
     warn.push(`⏱️ Bấm check-out lúc ${hhmm(n.actualCheckOutAt, n.tz)} – chỉ tính công tới ${hhmm(n.checkOutAt, n.tz)} (giờ chốt ca tối)`);
   return [
     n.action === "CHECK_IN" ? "✅ CHECK-IN" : "🏁 CHECK-OUT",
-    `🏪 Cơ sở: ${n.storeName.replace(/^TBS\s+/i, "")}`,
-    `👤 Nhân viên: ${n.employeeName}${n.supportFrom ? ` (hỗ trợ từ ${n.supportFrom.replace(/^TBS\s+/i, "")})` : ""}`,
+    `🏪 Cơ sở: ${n.storeName.replace(/^(?:Durian House|DH)\s+/i, "")}`,
+    `👤 Nhân viên: ${n.employeeName}${n.supportFrom ? ` (hỗ trợ từ ${n.supportFrom.replace(/^(?:Durian House|DH)\s+/i, "")})` : ""}`,
     `📅 Ngày: ${viDate(n.workDate).slice(0, 5)} (${weekdayVi(n.workDate)})`,
     n.checkOutAt
       ? `🕐 Vào: ${hhmm(n.checkInAt, n.tz)} · Ra: ${hhmm(n.checkOutAt, n.tz)}${n.roundedHours != null ? ` · ${h(n.roundedHours)} công` : ""}`
@@ -54,9 +54,9 @@ export function formatAttendanceCaption(n: AttendanceNotice) {
     .join("\n");
 }
 
-/** Nhóm chấm công của cơ sở (trống → TELEGRAM_ATTENDANCE_CHAT_ID). */
+/** Nhóm chấm công của cơ sở (trống → không gửi). */
 export function attendanceChatId(store: { telegramAttendanceChatId?: string | null }) {
-  return store.telegramAttendanceChatId || process.env.TELEGRAM_ATTENDANCE_CHAT_ID || "";
+  return store.telegramAttendanceChatId || "";
 }
 
 /** Gửi thông báo (ảnh check-in/out + nội dung). Không ném lỗi – chấm công vẫn thành công nếu Telegram lỗi. */

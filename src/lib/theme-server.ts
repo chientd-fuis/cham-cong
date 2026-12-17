@@ -11,7 +11,7 @@ export async function themeViewport(): Promise<Viewport> {
   return { themeColor: themeHeaderColor(themeOf(user)) };
 }
 
-/** Màu giao diện trang quản lý của admin đang đăng nhập (Admin → Giao diện). Chưa chọn = Vàng bơ. */
+/** Màu giao diện trang quản lý của admin đang đăng nhập (Admin → Giao diện). Chưa chọn = Sầu riêng. */
 export async function adminThemeOf(email?: string | null): Promise<ThemeId> {
   if (!email) return "default";
   await connectDB();

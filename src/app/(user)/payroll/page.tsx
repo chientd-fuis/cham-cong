@@ -78,7 +78,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
               <span aria-hidden className="absolute -top-16 -right-10 -z-10 h-48 w-48 rounded-full bg-primary opacity-30 blur-[50px]" />
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs text-white/65">Thực nhận tháng {viMonth(month)}</span>
-                <span className={`rounded-full px-2.5 py-1 text-[11px] font-extrabold ${payroll.status === "PAID" ? "bg-[#3c9c54]/25 text-[#8ee0a2]" : "bg-white/10 text-primary"}`}>
+                <span className={`rounded-full px-2.5 py-1 text-[11px] font-extrabold ${payroll.status === "PAID" ? "bg-[#5a9e3a]/25 text-[#8ee0a2]" : "bg-white/10 text-primary"}`}>
                   {payroll.status === "PAID" ? "Đã thanh toán" : "Đã công bố"}
                 </span>
               </div>

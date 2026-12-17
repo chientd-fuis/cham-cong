@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { cn } from "@/lib/format";
-import { evalMoneyExpr } from "@/lib/revenue";
+import { evalMoneyExpr } from "@/lib/money";
 
 /**
  * Ô nhập tiền cho phép gõ phép cộng: "10000 + 20000 + 20k", "30k sữa chua + 20k ship".

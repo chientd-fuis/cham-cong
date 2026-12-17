@@ -36,7 +36,7 @@ export default async function ManageBonus() {
               {staff.map((s) => (
                 <option key={String(s._id)} value={String(s._id)}>
                   {s.name}
-                  {stores.length > 1 ? ` · ${storeName.get(String(s.storeId))?.replace(/^TBS\s*/i, "") ?? ""}` : ""}
+                  {stores.length > 1 ? ` · ${storeName.get(String(s.storeId))?.replace(/^(?:Durian House|DH)\s+/i, "") ?? ""}` : ""}
                 </option>
               ))}
             </Select>

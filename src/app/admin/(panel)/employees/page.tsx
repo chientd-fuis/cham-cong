@@ -71,7 +71,7 @@ export default async function EmployeesPage({ searchParams }: { searchParams: Pr
       <PageTitle>Nhân viên</PageTitle>
       <Card>
         <AutoFilterForm className="mb-3 grid gap-2 sm:grid-cols-[1fr_200px_220px]" >
-          <Input type="search" name="q" placeholder="Tìm tên, email, tên đăng nhập, SĐT" defaultValue={sp.q} />
+          <Input type="search" name="q" placeholder="Tìm tên, tên đăng nhập, SĐT" defaultValue={sp.q} />
           <Select name="store" defaultValue={sp.store}>
             <option value="">Tất cả cơ sở</option>
             {stores.map((s) => <option key={String(s._id)} value={String(s._id)}>{s.name}</option>)}
@@ -116,7 +116,6 @@ export default async function EmployeesPage({ searchParams }: { searchParams: Pr
                       ) : (
                         <>
                           <span className="flex flex-wrap gap-1">
-                            {!isLocalEmail(u.email) && <span title="Đăng nhập bằng Google"><Badge tone="blue">G</Badge></span>}
                             {u.username && u.passwordHash && (
                               <span title={`Tên đăng nhập: ${u.username}${u.mustChangePassword ? " · chưa đổi mật khẩu tạm" : ""}`}>
                                 <Badge tone={u.mustChangePassword ? "orange" : "green"}>MK</Badge>
@@ -167,8 +166,7 @@ export default async function EmployeesPage({ searchParams }: { searchParams: Pr
       </Card>
       <Card title="➕ Thêm nhân viên không có tài khoản (VD đã nghỉ việc)">
         <p className="mb-2 text-xs text-ink/70">
-          Dùng khi cần nhập chấm công / tính lương tháng cũ cho người chưa từng đăng nhập app (thường là đã nghỉ việc). Nhân viên này không đăng nhập được;
-          nếu sau này họ dùng Gmail thì vào Chi tiết → <b>Chuyển sang tài khoản Gmail mới</b> để gộp dữ liệu.
+          Dùng khi cần nhập chấm công / tính lương tháng cũ cho người chưa từng đăng nhập app (thường là đã nghỉ việc). Nhân viên này không đăng nhập được.
         </p>
         <ActionForm action={createOfflineStaff} submitLabel="Thêm nhân viên" successText="Đã thêm" className="flex flex-wrap items-end gap-2">
           <Field label="Họ tên"><Input name="name" required className="!w-52" /></Field>
@@ -190,7 +188,7 @@ export default async function EmployeesPage({ searchParams }: { searchParams: Pr
       {isOwner && (
         <Card title="👤 Admin nhận lương">
           <p className="mb-2 text-xs text-ink/70">
-            Tạo hồ sơ nhân viên cho admin (cùng Gmail) để admin có dòng trong <b>Bảng lương</b> của cơ sở đã chọn. Full-time: lương cơ bản = lương cứng / tháng, giờ chấm công
+            Tạo hồ sơ nhân viên cho admin (cùng tài khoản) để admin có dòng trong <b>Bảng lương</b> của cơ sở đã chọn. Full-time: lương cơ bản = lương cứng / tháng, giờ chấm công
             vẫn được đếm. Sau khi tạo, admin hiện trong danh sách trên (nhãn <b>Admin</b>) – sửa lương ở đó.
           </p>
           {!adminChoices.length ? (

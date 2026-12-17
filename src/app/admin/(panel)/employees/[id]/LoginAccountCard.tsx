@@ -2,16 +2,14 @@
 import { useState, useTransition } from "react";
 import { Copy, Loader2 } from "lucide-react";
 import { Alert, Button, Field, Input } from "@/components/ui";
-import { ConfirmDialog } from "@/components/ConfirmDialog";
-import { adminDisableLogin, adminLinkGmail, adminSetLogin } from "../../../actions/login-accounts";
+import { adminSetLogin } from "../../../actions/login-accounts";
 
-/* Hồ sơ nhân viên → Tài khoản đăng nhập: Gmail + tên đăng nhập/mật khẩu (admin tạo khi Gmail lỗi). */
+/* Hồ sơ nhân viên → Tài khoản đăng nhập: tạo tên đăng nhập / đặt lại mật khẩu. */
 
-const randomPw = () => `tbs-${Math.floor(1000 + Math.random() * 9000)}`;
+const randomPw = () => `dh-${Math.floor(1000 + Math.random() * 9000)}`;
 
 export default function LoginAccountCard(p: {
   userId: string;
-  gmail: string | null;
   username: string | null;
   suggested: string;
   mustChange: boolean;
@@ -22,33 +20,27 @@ export default function LoginAccountCard(p: {
   const [username, setUsername] = useState(p.suggested);
   const [password, setPassword] = useState(randomPw);
   const [mustChange, setMustChange] = useState(true);
-  const [gmail, setGmail] = useState("");
   const [open, setOpen] = useState(false);
   const [result, setResult] = useState<{ username: string; password: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [okText, setOkText] = useState<string | null>(null);
-  const [confirmOff, setConfirmOff] = useState(false);
   const [copied, setCopied] = useState(false);
   const [pending, start] = useTransition();
 
   const run = (fn: () => Promise<{ ok?: boolean; error?: string; username?: string; password?: string }>, after?: (r: { username?: string; password?: string }) => void) =>
     start(async () => {
       setError(null);
-      setOkText(null);
       const r = await fn();
       if (r.error) return setError(r.error);
       after?.(r);
     });
 
   const message = result
-    ? `Tài khoản Tiệm Bơ Sầu của bạn:\n• Vào: ${p.appUrl}/login\n• Tên đăng nhập: ${result.username}\n• Mật khẩu${mustChange ? " tạm" : ""}: ${result.password}${mustChange ? "\nĐăng nhập xong app sẽ yêu cầu đặt mật khẩu mới." : ""}`
+    ? `Tài khoản Durian House của bạn:\n• Vào: ${p.appUrl}/login\n• Tên đăng nhập: ${result.username}\n• Mật khẩu${mustChange ? " tạm" : ""}: ${result.password}${mustChange ? "\nĐăng nhập xong app sẽ yêu cầu đặt mật khẩu mới." : ""}`
     : "";
 
   return (
     <div className="space-y-3 text-sm">
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
-        <dt className="text-ink/60">Google</dt>
-        <dd className="break-all">{p.gmail ? <span className="font-semibold text-good">✓ {p.gmail}</span> : <span className="text-ink/60">Chưa gắn Gmail</span>}</dd>
         <dt className="text-ink/60">Tên đăng nhập</dt>
         <dd>
           {p.username ? (
@@ -82,7 +74,6 @@ export default function LoginAccountCard(p: {
         </div>
       )}
       {error && <Alert tone="red">{error}</Alert>}
-      {okText && <Alert tone="green">{okText}</Alert>}
 
       {p.canEdit && (
         <>
@@ -91,11 +82,6 @@ export default function LoginAccountCard(p: {
               <Button type="button" variant={p.username ? "ghost" : "primary"} onClick={() => { setOpen(true); setResult(null); setPassword(randomPw()); }}>
                 {p.username ? "Đặt lại mật khẩu" : "Tạo tên đăng nhập & mật khẩu"}
               </Button>
-              {p.username && p.gmail && (
-                <Button type="button" variant="ghost" onClick={() => setConfirmOff(true)}>
-                  Tắt đăng nhập bằng mật khẩu
-                </Button>
-              )}
             </div>
           ) : (
             <form
@@ -140,53 +126,9 @@ export default function LoginAccountCard(p: {
             </form>
           )}
 
-          {!p.gmail && (
-            <form
-              className="space-y-2 border-t border-line pt-3"
-              onSubmit={(e) => {
-                e.preventDefault();
-                run(
-                  () => adminLinkGmail(p.userId, gmail),
-                  () => {
-                    setGmail("");
-                    setOkText("Đã gắn Gmail – nhân viên đăng nhập được bằng cả Google.");
-                  },
-                );
-              }}
-            >
-              <Field label="Gắn Gmail" hint="Khi Google hết lỗi: gắn Gmail của nhân viên để đăng nhập bằng Google vào đúng hồ sơ này.">
-                <span className="flex gap-2">
-                  <Input type="email" value={gmail} onChange={(e) => setGmail(e.target.value)} placeholder="ten@gmail.com" required />
-                  <Button type="submit" variant="ghost" disabled={pending}>
-                    Gắn
-                  </Button>
-                </span>
-              </Field>
-            </form>
-          )}
         </>
       )}
 
-      <ConfirmDialog
-        open={confirmOff}
-        title="Tắt đăng nhập bằng mật khẩu?"
-        danger
-        busy={pending}
-        confirmLabel="Tắt"
-        onCancel={() => setConfirmOff(false)}
-        onConfirm={() =>
-          run(
-            () => adminDisableLogin(p.userId),
-            () => {
-              setConfirmOff(false);
-              setResult(null);
-              setOkText("Đã tắt – nhân viên chỉ đăng nhập bằng Google.");
-            },
-          )
-        }
-      >
-        Xoá tên đăng nhập <b>{p.username}</b> và mật khẩu. Nhân viên vẫn đăng nhập bằng Google ({p.gmail}).
-      </ConfirmDialog>
     </div>
   );
 }

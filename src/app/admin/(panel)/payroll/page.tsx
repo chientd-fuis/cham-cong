@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requirePerm } from "@/lib/guards";
+import { requireAdmin } from "@/lib/guards";
 import YearSummary from "./YearSummary";
 import { Attendance, BonusPenalty, Payroll, PayrollItem, Store, User, type BpDetail, type ExtrasNote } from "@/lib/models";
 import { payStoreFilter } from "@/lib/attendance";
@@ -28,7 +28,7 @@ const k = (n: number) => (n % 1000 === 0 ? `${n / 1000}k` : n.toLocaleString("vi
  * → "Đã trả" (từng người hoặc cả bảng) = khoá → "Mở khoá" bắt buộc lý do.
  */
 export default async function PayrollAdmin({ searchParams }: { searchParams: Promise<{ store?: string; month?: string; hide?: string }> }) {
-  const admin = await requirePerm("payroll");
+  const admin = await requireAdmin();
   const sp = await searchParams;
   const stores = await Store.find({ active: true }).sort({ name: 1 }).lean();
   const store = stores.find((s) => String(s._id) === sp.store) ?? stores[0];
@@ -331,7 +331,7 @@ export default async function PayrollAdmin({ searchParams }: { searchParams: Pro
         staff={(await User.find({ status: "ACTIVE", adminStaff: { $ne: true } }).select("name storeId").sort({ name: 1 }).lean()).map((u) => ({
           id: String(u._id),
           name: u.name || "?",
-          store: stores.find((s) => String(s._id) === String(u.storeId))?.name.replace(/^TBS\s*/i, "") ?? "",
+          store: stores.find((s) => String(s._id) === String(u.storeId))?.name.replace(/^(?:Durian House|DH)\s+/i, "") ?? "",
         }))}
       />
 

@@ -1,34 +1,34 @@
 @import "tailwindcss";
 
-/* Bảng màu Tiệm Bơ Sầu – spec 1.1 */
+/* Bảng màu Durian House – vàng thịt sầu riêng + xanh lá vỏ sầu riêng (theo logo) */
 /* static: luôn xuất mọi biến màu ra :root – các theme (.theme-x) ghi đè, và style inline (lịch ca) đọc var(--color-...) mà Tailwind không quét được */
 @theme static {
-  --color-primary: #fccc18;
-  --color-primary-dark: #e4b414;
-  --color-primary-light: #fff4cc;
-  --color-secondary: #3c9c54;
-  --color-secondary-dark: #18783c;
-  --color-accent: #783c3c;
-  --color-ink: #542424;
-  --color-cream: #fcf8ec;
-  --color-blush: #f0b4a8;
+  --color-primary: #f8c51c;
+  --color-primary-dark: #e0ab0d;
+  --color-primary-light: #fff5cf;
+  --color-secondary: #5a9e3a;
+  --color-secondary-dark: #2e7d32;
+  --color-accent: #1f6b35;
+  --color-ink: #1f3a24;
+  --color-cream: #f8faef;
+  --color-blush: #cfe5b0;
   --color-warn: #e8590c;
   --color-danger: #d64545;
-  --color-bonus: #3c9c54;
+  --color-bonus: #5a9e3a;
 
-  /* ===== Token theo theme (app nhân viên đổi màu – lib/themes.ts). Giá trị dưới = theme Vàng bơ mặc định / trang admin ===== */
-  --color-on-primary: #542424; /* chữ trên nền primary (nút chính, đầu bảng, tab đang chọn) */
-  --color-header: #fccc18; /* thanh đầu trang app nhân viên */
-  --color-on-header: #542424;
-  --color-nav: #18783c; /* thanh menu trang admin (menu trái máy tính / thanh trên điện thoại) – chữ trắng */
+  /* ===== Token theo theme (app nhân viên đổi màu – lib/themes.ts). Giá trị dưới = theme Sầu riêng mặc định / trang admin ===== */
+  --color-on-primary: #1f3a24; /* chữ trên nền primary (nút chính, đầu bảng, tab đang chọn) */
+  --color-header: #f8c51c; /* thanh đầu trang app nhân viên */
+  --color-on-header: #1f3a24;
+  --color-nav: #1f6b35; /* thanh menu trang admin (menu trái máy tính / thanh trên điện thoại) – chữ trắng */
   --color-on-accent: #ffffff; /* chữ trên nền accent */
   --color-card: #ffffff; /* thẻ, ô nhập, popup, menu dưới */
   --color-chip: rgb(255 255 255 / 0.7); /* nút nhỏ trên thanh đầu trang (Trợ giúp, Nội quy…) */
-  --color-line: #f1e6c8; /* viền thẻ / đường kẻ */
-  --color-line-strong: #e9d9a8; /* viền ô nhập */
-  --color-muted: #f3e9cf; /* nền nhóm tab, chip bị tắt */
-  --color-shade: #542424; /* nền phủ sau popup, khung camera */
-  --color-good: #18783c; /* chữ báo tốt / đã duyệt / khớp */
+  --color-line: #e6edd2; /* viền thẻ / đường kẻ */
+  --color-line-strong: #d3e0b4; /* viền ô nhập */
+  --color-muted: #eef3dc; /* nền nhóm tab, chip bị tắt */
+  --color-shade: #1f3a24; /* nền phủ sau popup, khung camera */
+  --color-good: #2e7d32; /* chữ báo tốt / đã duyệt / khớp */
   --color-live: #166534; /* tên đang trong ca */
   --color-tag: #1d4ed8; /* nhãn CS hỗ trợ trên lịch */
   /* màu trạng thái (giữ nguyên ở mọi theme sáng, đổi bản tối ở theme Tối) */
@@ -464,7 +464,7 @@ body {
    - .ui-compact trên khung app (lib/themes.ts uiClass)
    - .fx-loop = hiệu ứng lặp trang trí → tắt ở mức "Nhẹ"; mức "Tắt" / máy bật Giảm chuyển động → tắt hết
    =================================================================== */
-.tbs-pill { background: #2b1a14; }
+.tbs-pill { background: #1f3a24; }
 .theme-red .tbs-pill { background: #3a1214; }
 .theme-blue .tbs-pill { background: #1f2d44; }
 .theme-dark .tbs-pill { background: #2e2e34; }

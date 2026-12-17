@@ -9,7 +9,7 @@ export default function HelpShell({ current, children }: { current: HelpSectionK
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2">
-        <Link href={current ? "/help" : "/"} className="flex h-9 w-9 items-center justify-center rounded-full bg-white ring-1 ring-[#f1e6c8]" aria-label="Quay lại">
+        <Link href={current ? "/help" : "/"} className="flex h-9 w-9 items-center justify-center rounded-full bg-white ring-1 ring-[#e6edd2]" aria-label="Quay lại">
           <ChevronLeft size={20} />
         </Link>
         <h1 className="text-lg font-bold text-accent">{sec ? `${sec.icon} ${sec.label}` : "Trợ giúp"}</h1>
@@ -20,7 +20,7 @@ export default function HelpShell({ current, children }: { current: HelpSectionK
             <Link
               key={s.key}
               href={s.href}
-              className={cn("shrink-0 rounded-full px-3 py-1.5", s.key === current ? "bg-secondary font-bold text-white" : "bg-white text-ink/70 ring-1 ring-[#f1e6c8]")}
+              className={cn("shrink-0 rounded-full px-3 py-1.5", s.key === current ? "bg-secondary font-bold text-white" : "bg-white text-ink/70 ring-1 ring-[#e6edd2]")}
             >
               {s.icon} {s.label}
             </Link>

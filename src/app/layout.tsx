@@ -4,17 +4,17 @@ import PullToRefresh from "@/components/PullToRefresh";
 import ErrorReporter from "@/components/ErrorReporter";
 
 export const metadata: Metadata = {
-  title: "Tiệm Bơ Sầu – Chấm công",
-  description: "Chấm công bằng khuôn mặt cho chuỗi Tiệm Bơ Sầu",
+  title: "Durian House – Quản lý nhân viên",
+  description: "Quản lý nhân viên, chấm công và xếp lịch – Durian House",
   manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, title: "TBS Chấm công", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Durian House", statusBarStyle: "default" },
   icons: { apple: "/apple-touch-icon.png" },
 };
 
 // Toàn bộ app đọc dữ liệu theo phiên đăng nhập → render động
 export const dynamic = "force-dynamic";
 
-export const viewport: Viewport = { themeColor: "#FCCC18", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#F8C51C", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

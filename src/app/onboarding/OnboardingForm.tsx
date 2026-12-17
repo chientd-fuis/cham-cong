@@ -53,15 +53,15 @@ export default function OnboardingForm({ stores, defaultName }: { stores: { id: 
         </Card>
       <PrivacySummary />
       <label className="flex items-start gap-2.5 rounded-2xl bg-card p-3 text-sm ring-1 ring-line">
-        <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#3c9c54]" checked={form.consent} onChange={set("consent")} />
+        <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#5a9e3a]" checked={form.consent} onChange={set("consent")} />
         <span>
           <b className="text-red-700">*</b> Tôi đã đọc và đồng ý với{" "}
-          <a href="/privacy" target="_blank" className="font-bold underline">Chính sách quyền riêng tư</a>, cho phép Tiệm Bơ Sầu xử lý thông tin cá nhân của tôi để chấm công
+          <a href="/privacy" target="_blank" className="font-bold underline">Chính sách quyền riêng tư</a>, cho phép Durian House xử lý thông tin cá nhân của tôi để chấm công
           và trả lương.
         </span>
       </label>
       <label className={`flex items-start gap-2.5 rounded-2xl p-3 text-sm ring-1 ${form.consentBio ? "bg-card ring-line" : "bg-red-50/60 ring-red-300"}`}>
-        <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#3c9c54]" checked={form.consentBio} onChange={set("consentBio")} />
+        <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#5a9e3a]" checked={form.consentBio} onChange={set("consentBio")} />
         <span>
           <b className="text-red-700">*</b> Tôi đồng ý cho dùng <b>ảnh khuôn mặt</b> và <b>vị trí</b> khi chấm công, kể cả xử lý trên máy chủ ở nước ngoài.
           {!form.consentBio && <span className="mt-1 block text-xs text-red-700">Cần tích ô này – không có ảnh và vị trí thì không chấm công được.</span>}

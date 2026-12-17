@@ -2,7 +2,7 @@
 import { track } from "@/lib/error-log";
 import { revalidatePath } from "next/cache";
 import { isValidObjectId } from "mongoose";
-import { assertPerm } from "@/lib/guards";
+import { assertAdmin } from "@/lib/guards";
 import { adminActor } from "@/lib/admin-session";
 import { audit } from "@/lib/audit";
 import { connectDB } from "@/lib/db";
@@ -19,10 +19,10 @@ const done = () => {
   revalidatePath("/", "layout");
 };
 
-/** Tạo / sửa nhắc nhở (Bảng tin Bơ Sầu) */
+/** Tạo / sửa nhắc nhở (Bảng tin Durian House) */
 async function saveReminder__(input: ReminderInput): Promise<Res> {
   try {
-    const admin = await assertPerm("reminders");
+    const admin = await assertAdmin();
     await connectDB();
     const text = String(input.text ?? "").trim().slice(0, 200);
     if (!text) return { error: "Nhập nội dung nhắc nhở" };
@@ -53,7 +53,7 @@ async function saveReminder__(input: ReminderInput): Promise<Res> {
 
 async function deleteReminder__(id: string): Promise<Res> {
   try {
-    const admin = await assertPerm("reminders");
+    const admin = await assertAdmin();
     await connectDB();
     if (!isValidObjectId(id)) return { error: "Không tìm thấy" };
     await ShiftReminder.deleteOne({ _id: id });

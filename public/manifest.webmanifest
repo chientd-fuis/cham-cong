@@ -1,10 +1,10 @@
 {
-  "name": "Tiệm Bơ Sầu – Chấm công",
-  "short_name": "TBS Chấm công",
+  "name": "Durian House – Quản lý nhân viên",
+  "short_name": "Durian House",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#FCF8EC",
-  "theme_color": "#FCCC18",
+  "background_color": "#F8FAEF",
+  "theme_color": "#F8C51C",
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }

@@ -17,12 +17,12 @@ const darkBg = (hex: string) => {
 
 /** Hình minh hoạ mặc định (không tải ảnh): hộp quà + tia sáng */
 function DefaultArt({ dark }: { dark: boolean }) {
-  const ink = dark ? "#ffffff" : "#542424";
+  const ink = dark ? "#ffffff" : "#1f3a24";
   return (
     <svg width="132" height="116" viewBox="0 0 132 116" aria-hidden className="relative">
       <rect x="28" y="46" width="76" height="58" rx="10" fill="#ffffff" stroke={ink} strokeWidth="4" />
       <rect x="22" y="32" width="88" height="20" rx="8" fill="#ffffff" stroke={ink} strokeWidth="4" />
-      <path d="M66 32v72" stroke="#783c3c" strokeWidth="10" />
+      <path d="M66 32v72" stroke="#1f6b35" strokeWidth="10" />
       <path d="M66 32c-10-16-30-14-26-2 2 6 14 4 26 2zM66 32c10-16 30-14 26-2-2 6-14 4-26 2z" fill="#ffffff" stroke={ink} strokeWidth="4" strokeLinejoin="round" />
       <path d="M14 18l6 4M118 18l-6 4M10 52h8M114 52h8" stroke={ink} strokeWidth="4" strokeLinecap="round" />
     </svg>
@@ -129,13 +129,13 @@ export default function WhatsNew({ items, as, helpHref }: { items: AnnItem[]; as
         }}
       >
         <div className="absolute inset-x-3 top-3 z-10 flex items-center justify-between gap-2">
-          {many ? <span className="rounded-full bg-white/90 px-2.5 py-1 text-xs font-bold text-[#542424]">{items.length} bản cập nhật mới</span> : <span />}
+          {many ? <span className="rounded-full bg-white/90 px-2.5 py-1 text-xs font-bold text-[#1f3a24]">{items.length} bản cập nhật mới</span> : <span />}
           {many ? (
-            <button type="button" onClick={() => close("skip")} className="h-8 rounded-full bg-white/90 px-3 text-[13px] font-semibold text-[#542424]">
+            <button type="button" onClick={() => close("skip")} className="h-8 rounded-full bg-white/90 px-3 text-[13px] font-semibold text-[#1f3a24]">
               Bỏ qua tất cả
             </button>
           ) : (
-            <button type="button" aria-label="Đóng" onClick={() => close("close")} className="grid h-9 w-9 place-items-center rounded-full bg-white/90 text-[#542424]">
+            <button type="button" aria-label="Đóng" onClick={() => close("close")} className="grid h-9 w-9 place-items-center rounded-full bg-white/90 text-[#1f3a24]">
               <X size={18} />
             </button>
           )}

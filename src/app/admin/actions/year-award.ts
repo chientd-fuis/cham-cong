@@ -3,7 +3,7 @@ import { track } from "@/lib/error-log";
 import { revalidatePath } from "next/cache";
 import { Types } from "mongoose";
 import { connectDB } from "@/lib/db";
-import { assertOwner, assertPerm } from "@/lib/guards";
+import { assertAdmin, assertOwner } from "@/lib/guards";
 import { adminActor } from "@/lib/admin-session";
 import { audit } from "@/lib/audit";
 import { BonusPenalty, User, YearAward, YearAwardSeen } from "@/lib/models";
@@ -16,7 +16,7 @@ const MONTH_RE = /^\d{4}-\d{2}$/;
 
 /** Bấm "Xem tổng kết năm" mới tính (không tải sẵn khi mở Bảng lương). */
 async function loadYearSummary__(year: string, scope: string): Promise<{ data?: YearSummary; error?: string }> {
-  await assertPerm("payroll");
+  await assertAdmin();
   if (!YEAR_RE.test(year)) return { error: "Năm không hợp lệ" };
   if (scope !== "all" && !Types.ObjectId.isValid(scope)) return { error: "Cơ sở không hợp lệ" };
   return { data: await computeYearSummary(year, scope) };

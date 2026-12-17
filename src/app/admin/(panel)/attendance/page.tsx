@@ -1,7 +1,6 @@
 import { aiAllowed } from "@/lib/ai";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/guards";
-import { can } from "@/lib/permissions";
 import { Attendance, HoursRecalc, ShiftTemplate, Store, User } from "@/lib/models";
 import { geminiConfigured } from "@/lib/ocr";
 import { localDate, localMonth, localTime, viDate, viDateTime } from "@/lib/time";
@@ -195,7 +194,7 @@ export default async function AttendanceAdmin({
                 // bấm lại cơ sở đang chọn = bỏ chọn → xem tất cả cơ sở
                 <Link key={String(s._id)} href={href({ store: on ? "all" : String(s._id), user: null })} aria-pressed={on} className={chip(on)}>
                   {on && "✓ "}
-                  {s.name.replace(/^TBS\s+/i, "")}
+                  {s.name.replace(/^(?:Durian House|DH)\s+/i, "")}
                 </Link>
               );
             })}
@@ -207,7 +206,7 @@ export default async function AttendanceAdmin({
             <b className="text-good">
               Không chọn cơ sở → đang xem tất cả {stores.length} cơ sở ({data.reduce((s, d) => s + d.staff.length, 0)} nhân viên).{" "}
               <Link className="text-accent underline" href={href({ store: String(defStore?._id ?? ""), user: null })}>
-                Về {defStore?.name.replace(/^TBS\s+/i, "")}
+                Về {defStore?.name.replace(/^(?:Durian House|DH)\s+/i, "")}
               </Link>
             </b>
           ) : (
@@ -264,7 +263,7 @@ export default async function AttendanceAdmin({
             </span>
           }
           actions={
-            can(admin, "export") && (
+            (
               <LinkButton variant="outline" href={`/api/admin/export?type=chamcong&store=${personData.store._id}&user=${person._id}&from=${month}&to=${month}`}>
                 Xuất Excel
               </LinkButton>
@@ -377,7 +376,7 @@ export default async function AttendanceAdmin({
           isOwner={admin.kind === "OWNER"}
           last={await lastRecalcText()}
           months={await recalcMonthOptions()}
-          canRun={can(admin, "attendance.edit")}
+          canRun
         />
         <div className="space-y-6">
           {data.map((d) => (
@@ -393,7 +392,7 @@ export default async function AttendanceAdmin({
                 storeId={String(d.store._id)}
                 month={month}
                 locked={d.locked}
-                canEdit={can(admin, "attendance.edit")}
+                canEdit
                 threshold={recalcConf.threshold}
                 maxShort={recalcConf.maxShortMin}
                 limits={recalcLimits(recalcConf.cfg.stepHours)}

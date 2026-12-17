@@ -1,6 +1,6 @@
 /** Tiện ích thời gian theo múi giờ của cơ sở (dùng Intl, không cần thư viện). */
 
-export const DEFAULT_TZ = process.env.DEFAULT_TIMEZONE || "Asia/Ho_Chi_Minh";
+export const DEFAULT_TZ = "Asia/Ho_Chi_Minh";
 
 function parts(date: Date, tz: string) {
   const f = new Intl.DateTimeFormat("en-GB", {

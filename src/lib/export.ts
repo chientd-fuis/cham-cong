@@ -8,7 +8,6 @@ import { daysOfMonth, localTime, monthRange, nextMonth, viDate, viDateTime, viMo
 /* Xuất Excel cho admin – spec 3.8 */
 
 export const EXPORT_TYPES = {
-  tonghopthang: "Tổng hợp tháng – doanh thu, chi phí, lãi (mỗi tháng 1 sheet, chỉ Admin Tổng)",
   chamcong: "Bảng chấm công chi tiết + Tổng hợp",
   tonghop: "Tổng hợp chấm công tháng",
   luong: "Bảng lương tháng",
@@ -20,7 +19,6 @@ export const EXPORT_TYPES = {
 export type ExportType = keyof typeof EXPORT_TYPES;
 
 const FILE_KEY: Record<ExportType, string> = {
-  tonghopthang: "TongHopThang",
   chamcong: "ChamCong",
   tonghop: "TongHop",
   luong: "BangLuong",
@@ -130,23 +128,16 @@ async function loadScope(f: ExportFilter) {
 
 export async function buildExport(f: ExportFilter) {
   const wb = new ExcelJS.Workbook();
-  wb.creator = "Tiệm Bơ Sầu";
+  wb.creator = "Durian House";
   wb.created = new Date();
   const { stores, storeIds, users, storeName } = await loadScope(f);
   const ms = months(f.fromMonth, f.toMonth);
   const period = ms.length === 1 ? `Tháng ${viMonth(ms[0])}` : `Tháng ${viMonth(ms[0])} – ${viMonth(ms[ms.length - 1])}`;
-  const storeLabel = f.type === "tonghopthang" ? "Cả chuỗi" : f.storeIds.length ? stores.map((s) => s.name).join(", ") : "Tất cả cơ sở";
+  const storeLabel = f.storeIds.length ? stores.map((s) => s.name).join(", ") : "Tất cả cơ sở";
   const meta = `${storeLabel} · ${period} · Xuất lúc ${viDateTime(new Date())} bởi ${f.exportedBy}`;
   const userIds = users.map((u) => u._id);
   const tzOf = (sid: unknown) => stores.find((s) => String(s._id) === String(sid))?.timezone || "Asia/Ho_Chi_Minh";
   const used = new Set<string>();
-
-  if (f.type === "tonghopthang") {
-    // mỗi tháng 1 sheet – toàn chuỗi (bỏ qua lọc cơ sở / nhân viên)
-    const { addMonthSummarySheet } = await import("./export-summary");
-    // mỗi tháng tự lấy cơ sở của tháng đó (gồm cơ sở đã tắt nhưng còn doanh thu tháng đó)
-    for (const m of ms) await addMonthSummarySheet(wb, m, sheetName(`T${m.slice(5)}-${m.slice(0, 4)}`, used), meta);
-  }
 
   if (f.type === "chamcong" || f.type === "tonghop") {
     // theo cơ sở trả lương (gồm giờ đi hỗ trợ cơ sở khác)
@@ -276,7 +267,7 @@ export async function buildExport(f: ExportFilter) {
         const u = userMap.get(String(i.userId));
         const snap = !!i.userName;
         const name = (snap ? i.userName : u?.name) || "";
-        const row = s.add([idx++, name, (snap ? i.bankName : u?.bankName) || "", decrypt(snap ? i.bankAccountEnc : u?.bankAccountEnc), i.netPay, `TBS luong ${viMonth(i.month)} - ${name.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D")}`]);
+        const row = s.add([idx++, name, (snap ? i.bankName : u?.bankName) || "", decrypt(snap ? i.bankAccountEnc : u?.bankAccountEnc), i.netPay, `DH luong ${viMonth(i.month)} - ${name.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D")}`]);
         row.getCell(4).numFmt = "@";
       }
       s.finish({ 5: "SUM" });
@@ -345,9 +336,9 @@ export async function buildExport(f: ExportFilter) {
 
   if (wb.worksheets.length === 0) wb.addWorksheet("Trống").getCell("A1").value = "Không có dữ liệu";
 
-  const storePart = f.type === "tonghopthang" ? "CaChuoi" : f.storeIds.length === 1 ? (stores[0]?.name || "").replace(/^TBS\s*/i, "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/gi, "d").replace(/\s+/g, "") : "TatCa";
+  const storePart = f.storeIds.length === 1 ? (stores[0]?.name || "").replace(/^Durian House\s*/i, "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/gi, "d").replace(/\s+/g, "") : "TatCa";
   const monthPart = ms.length === 1 ? ms[0] : `${ms[0]}_${ms[ms.length - 1]}`;
-  const fileName = `TBS_${FILE_KEY[f.type]}_${storePart}_${monthPart}.xlsx`;
+  const fileName = `DurianHouse_${FILE_KEY[f.type]}_${storePart}_${monthPart}.xlsx`;
   const buffer = await wb.xlsx.writeBuffer();
   return { buffer, fileName };
 }

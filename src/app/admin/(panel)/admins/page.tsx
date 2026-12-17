@@ -1,9 +1,8 @@
 import { requireOwner } from "@/lib/guards";
 import { AdminAccount, AdminLoginLog, AdminLoginSession, Settings, Store } from "@/lib/models";
 import { parseUA } from "@/lib/device";
-import { ADMIN_PERMS, DEFAULT_ON_PERMS } from "@/lib/permissions";
-import { seedDefaultPerms } from "@/lib/admin-perm-seed";
 import { viDateTime } from "@/lib/time";
+import { usernameOfEmail } from "@/lib/password";
 import { ActionForm } from "@/components/ActionForm";
 import { Badge, Card, Empty, Field, Input, PageTitle } from "@/components/ui";
 import { addAdminAccount, saveAdminAccount, setAdminStatus } from "../../actions/admins";
@@ -17,28 +16,6 @@ const devName = (ua?: string | null) => {
   return [u.model || u.os, u.browser].filter((x) => x && x !== "Khác").join(" · ") || "Không rõ";
 };
 type Dev = { deviceId: string; userAgent?: string | null; ip?: string | null; firstSeenAt?: Date | null; lastSeenAt?: Date | null };
-const groups = [...new Set(ADMIN_PERMS.map((p) => p.group))];
-
-function PermBoxes({ value = [] }: { value?: readonly string[] }) {
-  // quyền mặc định bật (★) – admin mới được tích sẵn
-  return (
-    <div className="rounded-xl bg-cream p-2.5">
-      <p className="mb-1 text-xs font-semibold text-accent">Quyền · ★ = mặc định bật cho admin mới</p>
-      {groups.map((g) => (
-        <div key={g} className="flex flex-wrap gap-x-4 gap-y-1 py-0.5 text-sm">
-          {ADMIN_PERMS.filter((p) => p.group === g).map((p) => (
-            <label key={p.key} className="flex items-center gap-1.5">
-              <input type="checkbox" name="perms" value={p.key} defaultChecked={value.includes(p.key)} className="accent-secondary" />
-              {p.label}
-              {(DEFAULT_ON_PERMS as string[]).includes(p.key) && <span className="text-[10px] text-warn">★</span>}
-            </label>
-          ))}
-        </div>
-      ))}
-    </div>
-  );
-}
-
 /** Chọn cơ sở admin quản lý (nhiều cơ sở; không chọn = mọi cơ sở) */
 function StoreBoxes({ stores, value = [] }: { stores: { id: string; name: string }[]; value?: readonly string[] }) {
   return (
@@ -54,16 +31,15 @@ function StoreBoxes({ stores, value = [] }: { stores: { id: string; name: string
       </div>
       <p className="mt-1 text-[11px] text-ink/55">
         Chọn được nhiều cơ sở. Không chọn = quản lý <b>mọi cơ sở</b>. Yêu cầu làm thêm giờ / đổi ca / chấm công bù của cơ sở nào sẽ ghi tên admin quản lý cơ sở đó (Tổng quan,
-        Yêu cầu, tin Telegram) để gắn trách nhiệm – admin khác được cấp quyền vẫn thấy và duyệt được.
+        Yêu cầu, tin Telegram) để gắn trách nhiệm – admin khác vẫn thấy và duyệt được.
       </p>
     </div>
   );
 }
 
-/** Admin Tổng: danh sách admin (đăng nhập Gmail) – thêm Gmail, duyệt yêu cầu, phân quyền, đổi tên, khoá, xoá, đăng xuất. */
+/** Admin Tổng: danh sách admin (tên đăng nhập / mật khẩu) – tạo tài khoản, đổi tên, đặt lại mật khẩu, khoá, xoá, đăng xuất. */
 export default async function AdminsPage() {
   await requireOwner();
-  await seedDefaultPerms(); // quyền mặc định bật → hiện đúng trên thẻ admin cũ
   const list = await AdminAccount.find().sort({ status: 1, lastLoginAt: -1, createdAt: -1 }).lean();
   // tài khoản cũ chưa đặt riêng "Cho vào app nhân viên" → mặc định theo cài đặt chung trước đây
   const settings = await Settings.findOne({ key: "main" }).select("adminUserApp").lean();
@@ -72,22 +48,22 @@ export default async function AdminsPage() {
   const now = Date.now();
   const [sessions, logs] = await Promise.all([
     AdminLoginSession.find({ accountId: { $in: list.map((a) => a._id) }, revokedAt: null, expiresAt: { $gt: new Date() } }).lean(),
-    AdminLoginLog.find({ kind: "GOOGLE", displayName: { $in: list.map((a) => a.email) } }).sort({ createdAt: -1 }).limit(300).lean(),
+    AdminLoginLog.find({ kind: { $in: ["PASSWORD", "GOOGLE"] }, displayName: { $in: list.map((a) => a.username ?? usernameOfEmail(a.email)) } }).sort({ createdAt: -1 }).limit(300).lean(),
   ]);
 
   return (
     <>
-      <PageTitle sub="Chỉ Admin Tổng thêm Gmail admin ở đây; admin tự đăng nhập bằng Gmail đó tại /admin/login. Mặc định admin KHÔNG có các quyền bên dưới – tick để cấp. Lãi lỗ, Doanh thu theo ngày và trang này chỉ Admin Tổng xem.">
+      <PageTitle sub="Chỉ Admin Tổng tạo tài khoản admin ở đây; admin đăng nhập bằng tên đăng nhập + mật khẩu tại /admin/login. Admin dùng được mọi chức năng quản lý (trừ trang này – chỉ Admin Tổng).">
         Quản lý admin
       </PageTitle>
 
       <Card title="➕ Thêm admin">
-        <ActionForm action={addAdminAccount} submitLabel="Thêm admin" successText="Đã thêm – admin đăng nhập bằng Gmail này tại /admin/login" className="space-y-2">
-          <div className="grid gap-2 sm:grid-cols-2">
-            <Field label="Gmail"><Input type="email" name="email" required placeholder="ten@gmail.com" /></Field>
-            <Field label="Tên hiển thị" hint="Ghi vào lịch sử thao tác"><Input name="name" required placeholder="VD Lan – Văn Phú" /></Field>
+        <ActionForm action={addAdminAccount} submitLabel="Thêm admin" successText="Đã tạo – gửi tên đăng nhập + mật khẩu cho admin, đăng nhập tại /admin/login" className="space-y-2">
+          <div className="grid gap-2 sm:grid-cols-3">
+            <Field label="Tên đăng nhập" hint="Chữ thường không dấu, số, . _"><Input name="username" required autoComplete="off" autoCapitalize="none" placeholder="VD lan.quanly" /></Field>
+            <Field label="Mật khẩu" hint="Ít nhất 6 ký tự"><Input name="password" required minLength={6} autoComplete="new-password" /></Field>
+            <Field label="Tên hiển thị" hint="Ghi vào lịch sử thao tác"><Input name="name" required placeholder="VD Lan – Cơ sở 1" /></Field>
           </div>
-          <PermBoxes value={DEFAULT_ON_PERMS} />
           <StoreBoxes stores={stores} />
         </ActionForm>
       </Card>
@@ -99,12 +75,13 @@ export default async function AdminsPage() {
           const mine = sessions.filter((s) => String(s.accountId) === id);
           const online = mine.some((s) => now - (s.lastSeenAt ?? s.createdAt).getTime() < ONLINE_MS);
           const st = ST[a.status as keyof typeof ST];
-          const myLogs = logs.filter((l) => l.displayName === a.email).slice(0, 5);
+          const uname = a.username ?? usernameOfEmail(a.email);
+          const myLogs = logs.filter((l) => l.displayName === uname).slice(0, 5);
           const devs = a.devices as Dev[];
           return (
             <Card
               key={id}
-              title={`${a.name} · ${a.email}`}
+              title={`${a.name} · ${uname}`}
               actions={
                 <span className="flex items-center gap-1.5">
                   {online && <span className="tbs-live-dot" title="Đang online" />}
@@ -123,21 +100,20 @@ export default async function AdminsPage() {
                 <b>{(a.storeIds ?? []).length ? (a.storeIds ?? []).map((s: unknown) => storeName.get(String(s)) ?? "?").join(", ") : "Mọi cơ sở"}</b>
               </p>
 
-              <ActionForm action={saveAdminAccount} submitLabel={a.status === "PENDING" ? "Duyệt & lưu quyền" : "Lưu"} successText="Đã lưu" className="space-y-2">
+              <ActionForm action={saveAdminAccount} submitLabel={a.status === "PENDING" ? "Duyệt & lưu" : "Lưu"} successText="Đã lưu" className="space-y-2">
                 <input type="hidden" name="id" value={id} />
                 {a.status === "PENDING" && <input type="hidden" name="approve" value="1" />}
                 <div className="grid gap-2 sm:grid-cols-2">
                   <Field label="Tên hiển thị"><Input name="name" defaultValue={a.name} required /></Field>
                   <Field label="Ghi chú"><Input name="note" defaultValue={a.note ?? ""} placeholder="VD Quản lý CS1" /></Field>
                 </div>
-                <PermBoxes value={a.perms ?? []} />
                 <StoreBoxes stores={stores} value={(a.storeIds ?? []).map(String)} />
                 <label className="flex items-start gap-2 rounded-xl bg-cream px-3 py-2 text-sm ring-1 ring-line">
                   <input type="checkbox" name="userApp" defaultChecked={a.userApp ?? settings?.adminUserApp === true} className="mt-0.5 h-4 w-4" />
                   <span>
                     <b>Cho vào app nhân viên</b>
                     <span className="block text-xs text-ink/60">
-                      Gmail này cần có hồ sơ nhân viên (Nhân viên → hồ sơ cho admin). Tick → thấy nút “📱 App nhân viên” trên trang quản lý để chấm công, xem lương. Không tick → đăng nhập
+                      Tài khoản này cần có hồ sơ nhân viên (Nhân viên → hồ sơ cho admin). Tick → thấy nút “📱 App nhân viên” trên trang quản lý để chấm công, xem lương. Không tick → đăng nhập
                       luôn vào trang quản lý.
                     </span>
                   </span>
@@ -173,6 +149,12 @@ export default async function AdminsPage() {
                 </details>
               )}
 
+              <ActionForm action={setAdminStatus} submitLabel="Đặt lại mật khẩu" variant="outline" successText="Đã đặt mật khẩu mới – admin bị đăng xuất, đăng nhập lại bằng mật khẩu mới" className="mt-3 flex flex-wrap items-end gap-2 border-t border-line pt-2">
+                <input type="hidden" name="id" value={id} />
+                <input type="hidden" name="op" value="password" />
+                <Field label="Mật khẩu mới"><Input name="password" required minLength={6} autoComplete="new-password" className="!w-48" /></Field>
+              </ActionForm>
+
               <div className="mt-3 flex flex-wrap gap-2 border-t border-line pt-2">
                 {mine.length > 0 && (
                   <ActionForm action={setAdminStatus} submitLabel="Đăng xuất" variant="outline" successText="Đã đăng xuất">
@@ -186,7 +168,7 @@ export default async function AdminsPage() {
                     <input type="hidden" name="op" value={a.status === "BLOCKED" ? "unblock" : "block"} />
                   </ActionForm>
                 )}
-                <ActionForm action={setAdminStatus} submitLabel={a.status === "PENDING" ? "Từ chối" : "Xoá"} variant="danger" successText="" confirm={`Xoá ${a.email} khỏi danh sách admin?`}>
+                <ActionForm action={setAdminStatus} submitLabel={a.status === "PENDING" ? "Từ chối" : "Xoá"} variant="danger" successText="" confirm={`Xoá ${uname} khỏi danh sách admin?`}>
                   <input type="hidden" name="id" value={id} />
                   <input type="hidden" name="op" value="delete" />
                 </ActionForm>

@@ -11,13 +11,13 @@ import { canSee, NAV } from "./nav-items";
 type NavProps = { counts: Record<string, number>; owner?: boolean; perms?: string[]; hide?: string[] };
 
 /**
- * Điện thoại: nút ☰ (kèm tổng số việc chờ) + logo "Tiệm Bơ Sầu / Quản lý cửa hàng"; bấm ☰ → menu trượt từ trái (đủ mục, tài khoản, đăng xuất).
+ * Điện thoại: nút ☰ (kèm tổng số việc chờ) + logo "Durian House / Quản lý cửa hàng"; bấm ☰ → menu trượt từ trái (đủ mục, tài khoản, đăng xuất).
  * Máy tính (lg) không dùng – vẫn là menu dọc bên trái.
  */
 export default function MobileMenu({ nav, account }: { nav: NavProps; account: ReactNode }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
-  const access = { owner: !!nav.owner, perms: nav.perms ?? [], hide: nav.hide ?? [] };
+  const access = { owner: !!nav.owner, hide: nav.hide ?? [] };
 
   // tổng số chờ xử lý (chỉ các mục được thấy)
   let pending = 0;
@@ -58,7 +58,7 @@ export default function MobileMenu({ nav, account }: { nav: NavProps; account: R
         <Logo size={30} />
         {/* tên chức năng đã có ở tiêu đề trang → header chỉ giữ thương hiệu */}
         <span className="min-w-0 text-white">
-          <span className="block truncate text-[15px] leading-tight font-bold">Tiệm Bơ Sầu</span>
+          <span className="block truncate text-[15px] leading-tight font-bold">Durian House</span>
           <span className="block truncate text-[11px] leading-tight opacity-80">Quản lý cửa hàng</span>
         </span>
       </Link>
@@ -74,7 +74,7 @@ export default function MobileMenu({ nav, account }: { nav: NavProps; account: R
                 <Link href="/admin" className="flex min-w-0 flex-1 items-center gap-2.5" title="Về Tổng quan">
                   <Logo size={38} />
                   <span className="text-white">
-                    <span className="block text-sm leading-tight font-bold">Tiệm Bơ Sầu</span>
+                    <span className="block text-sm leading-tight font-bold">Durian House</span>
                     <span className="block text-xs opacity-80">Quản lý cửa hàng</span>
                   </span>
                 </Link>

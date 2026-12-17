@@ -12,7 +12,7 @@ const items = [
   { href: "/account", label: "Tài khoản", icon: UserRound },
 ];
 
-const isActive = (href: string, path: string) => (href === "/" ? path === "/" || path.startsWith("/closing") : path.startsWith(href));
+const isActive = (href: string, path: string) => (href === "/" ? path === "/" : path.startsWith(href));
 
 /**
  * Menu dưới. Chạm tab → tab sáng lên ngay (useNavGoing), trang mới hiện khung chờ lấp lánh (loading.tsx) tới khi tải xong.
@@ -25,7 +25,7 @@ export default function BottomNav({ compact = false }: { compact?: boolean }) {
   if (compact)
     return (
       <nav className="fixed inset-x-0 bottom-0 z-20 px-3 pb-[calc(env(safe-area-inset-bottom)+10px)]">
-        <ul className="tbs-pill relative mx-auto grid h-16 max-w-lg grid-cols-5 rounded-3xl shadow-[0_12px_30px_rgba(43,26,20,.35)]">
+        <ul className="tbs-pill relative mx-auto grid h-16 max-w-lg grid-cols-5 rounded-3xl shadow-[0_12px_30px_rgba(31,58,36,.35)]">
           {activeIdx >= 0 && (
             <li
               aria-hidden

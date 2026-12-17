@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAdmin } from "@/lib/admin-session";
 import { getCurrentUser } from "@/lib/guards";
-import { Attendance, FaceProfile, ShiftClosing } from "@/lib/models";
+import { Attendance, FaceProfile } from "@/lib/models";
 import { readPhoto } from "@/lib/drive";
 import { connectDB } from "@/lib/db";
 
@@ -24,13 +24,6 @@ export async function GET(req: Request) {
     const out = url.searchParams.get("dir") === "out";
     driveId = (out ? a.checkOutPhotoId : a.checkInPhotoId) || undefined;
     pendingId = (out ? a.checkOutPendingPhotoId : a.checkInPendingPhotoId)?.toString();
-  } else if (url.searchParams.get("closing")) {
-    const c = await ShiftClosing.findById(url.searchParams.get("closing")).lean();
-    if (!c) return new NextResponse("Not found", { status: 404 });
-    if (!admin && String(c.userId) !== String(user!._id)) return new NextResponse("Forbidden", { status: 403 });
-    const ph = c.photos[Number(url.searchParams.get("i") || 0)];
-    driveId = ph?.driveId || undefined;
-    pendingId = ph?.pendingId?.toString();
   } else if (face) {
     if (!admin) return new NextResponse("Forbidden", { status: 403 });
     const f = await FaceProfile.findOne({ userId: face }).lean();

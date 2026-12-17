@@ -6,9 +6,9 @@ import { Logo } from "@/components/Logo";
 import { Card } from "@/components/ui";
 import { CreateLoginForm } from "@/components/user/PasswordForms";
 
-/** Nhân viên tự đăng ký bằng tên đăng nhập + mật khẩu – chỉ khi Cài đặt cho phép (mặc định tắt). */
+/** Nhân viên tự đăng ký bằng tên đăng nhập + mật khẩu – khi Cài đặt cho phép (mặc định bật). */
 export default async function RegisterPage() {
-  if ((await getSettings()).userSelfPassword !== true) redirect("/login");
+  if ((await getSettings()).userSelfPassword === false) redirect("/login");
   if (await getSessionEmail()) redirect("/");
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col items-center justify-center gap-4 p-6">
@@ -22,7 +22,7 @@ export default async function RegisterPage() {
             <li>Chờ admin duyệt</li>
           </ol>
         </div>
-        <CreateLoginForm mode="register" />
+        <CreateLoginForm />
         <p className="text-center text-sm">
           Đã có tài khoản?{" "}
           <Link href="/login" className="font-semibold text-accent underline">
@@ -30,7 +30,6 @@ export default async function RegisterPage() {
           </Link>
         </p>
       </Card>
-      <p className="text-center text-xs text-ink/60">Có Gmail thì nên đăng nhập bằng Google ở trang trước – không cần nhớ mật khẩu.</p>
     </main>
   );
 }

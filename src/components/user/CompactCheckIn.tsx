@@ -13,7 +13,7 @@ import type { CheckinLock } from "@/lib/auto-checkout";
  */
 
 const pad = (n: number) => String(n).padStart(2, "0");
-const BURST = ["var(--color-primary)", "#3c9c54", "#f0b4a8", "#ffffff", "#e8590c", "#8ee0a2"];
+const BURST = ["var(--color-primary)", "#5a9e3a", "#cfe5b0", "#ffffff", "#e8590c", "#8ee0a2"];
 const PARTICLES = Array.from({ length: 22 }, (_, i) => {
   const a = (i / 22) * Math.PI * 2;
   const r = 100 + (i % 4) * 20;
@@ -27,7 +27,7 @@ const initials = (name: string) =>
     .slice(-2)
     .map((w) => w[0]?.toUpperCase() ?? "")
     .join("");
-const AVATAR = ["#f0b4a8", "#a9c4ea", "#fdf0c4"];
+const AVATAR = ["#cfe5b0", "#a9c4ea", "#fdf0c4"];
 
 /** đồng hồ HH:MM:SS, mỗi chữ số là 1 cột 0–9 trượt lên khi đổi */
 function RollClock({ ms }: { ms: number }) {
@@ -145,7 +145,7 @@ export default function CompactCheckIn({
       {/* cực quang trôi */}
       <span
         className="fx-loop absolute -top-10 -left-16 -z-10 h-56 w-56 rounded-full opacity-55 blur-[50px] transition-colors duration-1000 animate-[tbs-aur1_9s_ease-in-out_infinite]"
-        style={{ background: inShift ? "#3c9c54" : "var(--color-primary)" }}
+        style={{ background: inShift ? "#5a9e3a" : "var(--color-primary)" }}
         aria-hidden
       />
       <span
@@ -159,7 +159,7 @@ export default function CompactCheckIn({
         <span
           className={cn(
             "flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold transition-colors duration-500",
-            inShift ? "bg-[#3c9c54]/25 text-[#8ee0a2]" : "bg-white/10 text-primary",
+            inShift ? "bg-[#5a9e3a]/25 text-[#8ee0a2]" : "bg-white/10 text-primary",
           )}
         >
           <span className={cn("fx-loop h-1.5 w-1.5 rounded-full animate-[tbs-blink_1.4s_infinite]", inShift ? "bg-[#8ee0a2]" : "bg-primary")} aria-hidden />
@@ -315,11 +315,11 @@ export default function CompactCheckIn({
               <span
                 key={c.name + i}
                 aria-hidden
-                className="relative -ml-2 grid h-7 w-7 place-items-center rounded-full border-2 border-[#1c0f09] text-[10px] font-extrabold text-[#2b1a14] first:ml-0"
+                className="relative -ml-2 grid h-7 w-7 place-items-center rounded-full border-2 border-[#1c0f09] text-[10px] font-extrabold text-[#1f3a24] first:ml-0"
                 style={{ background: AVATAR[i % 3] }}
               >
                 {initials(c.name)}
-                {c.inAt && <span className="fx-loop absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#1c0f09] bg-[#3c9c54] animate-[tbs-blink_1.6s_infinite]" />}
+                {c.inAt && <span className="fx-loop absolute -right-0.5 -bottom-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#1c0f09] bg-[#5a9e3a] animate-[tbs-blink_1.6s_infinite]" />}
               </span>
             ))}
           </span>

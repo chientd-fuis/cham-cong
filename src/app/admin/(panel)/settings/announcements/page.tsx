@@ -53,7 +53,7 @@ export default async function AnnouncementsPage({ searchParams }: { searchParams
         date: cur.date,
         desc: cur.desc ?? "",
         points: cur.points ?? [],
-        color: cur.color ?? "#fccc18",
+        color: cur.color ?? "#f8c51c",
         image: cur.image ?? "",
         ctaHref: cur.ctaHref ?? "",
         audience: (cur.audience ?? "USER") as EditAnn["audience"],

@@ -1,5 +1,5 @@
 /**
- * Khởi tạo dữ liệu: Settings + 3 cơ sở mặc định (TBS Geleximco, TBS Văn Phú, TBS Đô Nghĩa).
+ * Khởi tạo dữ liệu: Settings + 1 cơ sở mặc định (Durian House).
  * Chạy: npm run seed   (cần MONGODB_URI trong .env.local hoặc biến môi trường)
  * Ghi chú: app cũng tự seed khi chạy lần đầu, script này chỉ để chủ động khởi tạo.
  */

@@ -4,8 +4,8 @@ import { startAdminSession } from "@/lib/admin-enter";
 export const dynamic = "force-dynamic";
 
 /**
- * Tự vào trang quản lý sau khi đăng nhập Google (trang /admin/login chuyển tới đây):
- * Gmail là admin đang hoạt động → tạo phiên rồi vào /admin; không thì quay lại trang đăng nhập (hiện lý do).
+ * Tự vào trang quản lý sau khi đăng nhập (trang /admin/login chuyển tới đây):
+ * tài khoản là admin đang hoạt động → tạo phiên rồi vào /admin; không thì quay lại trang đăng nhập (hiện lý do).
  */
 export async function GET(req: Request) {
   const r = await startAdminSession();

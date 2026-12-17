@@ -37,7 +37,7 @@ export default async function UserLayout({ children }: { children: React.ReactNo
   const showAssistant = !!ai && ai.enabled && ai.features.assistant.enabled && roleAllowed(ai, "assistant", userAiRole(user));
   // thử việc → cả app (kể cả thanh menu dưới) đổi sang màu hồng tím; còn lại theo màu nhân viên chọn (Tài khoản → Màu giao diện)
   const trial = isProbation(user);
-  // Bảng tin Bơ Sầu: nhắc việc chưa xem của ca sắp / đang làm → popup ở mọi trang
+  // Bảng tin Durian House: nhắc việc chưa xem của ca sắp / đang làm → popup ở mọi trang
   const reminders = (await activeRemindersFor(user._id).catch(() => [])).filter((r) => !r.seen);
   // Chính sách quyền riêng tư có bản chưa đồng ý → popup đồng ý (chấm công bị chặn đến khi đồng ý)
   const settings = await getSettings();

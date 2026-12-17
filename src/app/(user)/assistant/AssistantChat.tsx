@@ -38,7 +38,7 @@ export default function AssistantChat({ enabled, left: left0, limit }: { enabled
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between text-xs text-ink/60">
-        <span>Chỉ trả lời: nội quy · ai là quản lý · bảo quản · nguyên liệu có vấn đề · cách chốt ca · cách chấm công</span>
+        <span>Chỉ trả lời: nội quy · ai là quản lý · bảo quản · cách chấm công</span>
         {left != null && <span className="shrink-0 font-semibold">còn {left}/{limit} câu hôm nay</span>}
       </div>
       {!msgs.length && (
@@ -81,7 +81,7 @@ export default function AssistantChat({ enabled, left: left0, limit }: { enabled
           ask(q);
         }}
       >
-        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Hỏi về nội quy, chốt ca, chấm công…" maxLength={500} aria-label="Câu hỏi" />
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Hỏi về nội quy, chấm công, lịch ca…" maxLength={500} aria-label="Câu hỏi" />
         <Button type="submit" disabled={pending || !q.trim() || left === 0} aria-label="Gửi">
           <Send size={16} />
         </Button>

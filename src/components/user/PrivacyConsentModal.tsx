@@ -48,11 +48,11 @@ export default function PrivacyConsentModal({ version, renewed }: { version: num
           Đọc Chính sách quyền riêng tư →
         </a>
         <label className="flex items-start gap-2.5 rounded-xl p-2.5 text-[13px] ring-1 ring-line">
-          <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#3c9c54]" checked={a} onChange={(e) => setA(e.target.checked)} />
+          <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#5a9e3a]" checked={a} onChange={(e) => setA(e.target.checked)} />
           <span>Tôi đã đọc và đồng ý với Chính sách quyền riêng tư.</span>
         </label>
         <label className="flex items-start gap-2.5 rounded-xl p-2.5 text-[13px] ring-1 ring-line">
-          <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#3c9c54]" checked={b} onChange={(e) => setB(e.target.checked)} />
+          <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#5a9e3a]" checked={b} onChange={(e) => setB(e.target.checked)} />
           <span>
             Tôi đồng ý cho dùng <b>ảnh khuôn mặt</b> và <b>vị trí</b> khi chấm công (kể cả xử lý trên máy chủ ở nước ngoài).
           </span>

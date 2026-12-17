@@ -44,7 +44,7 @@ export async function fingerprint() {
       ctx.fillStyle = "#f60";
       ctx.fillRect(10, 1, 62, 20);
       ctx.fillStyle = "#069";
-      ctx.fillText("Tiệm Bơ Sầu 🥑", 2, 15);
+      ctx.fillText("Durian House 🍦", 2, 15);
       parts.push(c.toDataURL());
     }
   } catch {}

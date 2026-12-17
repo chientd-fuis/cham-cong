@@ -23,7 +23,7 @@ export function ReminderCard({ r, onOk, busy, compact = false }: { r: Pick<Remin
             <BellRing size={compact ? 16 : 22} aria-hidden />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[11px] font-bold tracking-wide uppercase opacity-85">Bảng tin Bơ Sầu{imp ? " · Quan trọng" : ""}</span>
+            <span className="block text-[11px] font-bold tracking-wide uppercase opacity-85">Bảng tin Durian House{imp ? " · Quan trọng" : ""}</span>
             <span className={cn("block font-extrabold", compact ? "text-sm" : "text-lg")}>Nhắc việc {shiftLabel(r.shift)}</span>
           </span>
           <span className="shrink-0 rounded-full bg-white/20 px-2.5 py-1 text-xs font-bold">
@@ -96,10 +96,10 @@ export function ReminderBoard({ items }: { items: ReminderItem[] }) {
   const head = items.find((x) => x.shift !== "Tất cả") ?? items[0];
   const end = head.end;
   return (
-    <section aria-label="Bảng tin Bơ Sầu" className="space-y-2.5 rounded-2xl bg-info-bg p-3 ring-1 ring-info-line">
+    <section aria-label="Bảng tin Durian House" className="space-y-2.5 rounded-2xl bg-info-bg p-3 ring-1 ring-info-line">
       <div className="flex items-center gap-2">
         <Megaphone size={19} className="text-info-fg" aria-hidden />
-        <b className="flex-1 text-sm text-info-fg">Bảng tin Bơ Sầu</b>
+        <b className="flex-1 text-sm text-info-fg">Bảng tin Durian House</b>
         <span className="text-xs text-info-fg/80">
           {shiftLabel(head.shift).replace(/^c/, "C")}
           {end ? ` · tới ${end}` : ""}

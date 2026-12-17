@@ -7,9 +7,9 @@ import type { Actor } from "./audit";
 
 /*
  * Đăng nhập trang quản lý:
- *  - Admin Tổng: Gmail OWNER_EMAIL.
- *  - Admin: Gmail được Admin Tổng thêm / duyệt (AdminAccount). Sau khi đăng nhập Google, bấm "Vào trang quản lý" → tạo PHIÊN admin
- *    (cookie tbs_admin, lưu DB) để Admin Tổng xem / đăng xuất từng phiên. Phiên chỉ hợp lệ khi đúng Gmail đang đăng nhập + tài khoản đang hoạt động.
+ *  - Admin Tổng: tài khoản "admin" (mật khẩu OWNER_PASSWORD hoặc đã đổi trong app).
+ *  - Admin: tài khoản do Admin Tổng tạo (AdminAccount). Sau khi đăng nhập → tạo PHIÊN admin
+ *    (cookie tbs_admin, lưu DB) để Admin Tổng xem / đăng xuất từng phiên. Phiên chỉ hợp lệ khi đúng tài khoản đang đăng nhập + tài khoản đang hoạt động.
  */
 const COOKIE = "tbs_admin";
 /** cookie thiết bị – chỉ để Admin Tổng xem admin đăng nhập từ những máy nào */
@@ -26,8 +26,8 @@ export async function adminDeviceId() {
 }
 
 function secret() {
-  const s = process.env.ADMIN_JWT_SECRET || process.env.NEXTAUTH_SECRET;
-  if (!s) throw new Error("Thiếu ADMIN_JWT_SECRET");
+  const s = process.env.NEXTAUTH_SECRET;
+  if (!s) throw new Error("Thiếu NEXTAUTH_SECRET");
   return new TextEncoder().encode(s);
 }
 
@@ -38,8 +38,6 @@ export type AdminSession = {
   sid?: string;
   /** tài khoản admin (không có với Admin Tổng) */
   accountId?: string;
-  /** quyền được Admin Tổng cấp (Admin Tổng: rỗng – luôn có mọi quyền, xem lib/permissions.ts can()) */
-  perms: string[];
   /** cơ sở admin quản lý (rỗng / không có = mọi cơ sở) – dùng gửi đúng người xác nhận làm thêm giờ (lib/admin-stores.ts) */
   storeIds?: string[];
 };
@@ -110,20 +108,18 @@ export async function clearAdminCookie(by = "Tự đăng xuất") {
   jar.delete(COOKIE);
 }
 
-/** Phiên quản lý hiện tại: Admin Tổng hoặc admin (Gmail được duyệt + phiên còn hiệu lực). */
+/** Phiên quản lý hiện tại: Admin Tổng hoặc admin (tài khoản đang hoạt động + phiên còn hiệu lực). */
 export async function getAdmin(): Promise<AdminSession | null> {
   const email = await getSessionEmail();
   if (!email) return null;
-  if (isOwnerEmail(email)) return { kind: "OWNER", name: "Admin Tổng", email, perms: [] };
+  if (isOwnerEmail(email)) return { kind: "OWNER", name: "Admin Tổng", email };
 
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, secret());
-    // quyền mặc định bật (tách quyền mới) → thêm cho admin cũ trước khi đọc quyền
-    await (await import("./admin-perm-seed")).seedDefaultPerms();
     const s = payload.sid ? await loadSession(String(payload.sid)) : null;
-    // phiên phải thuộc đúng Gmail đang đăng nhập (đổi tài khoản Google → phải vào lại)
+    // phiên phải thuộc đúng tài khoản đang đăng nhập (đổi tài khoản → phải vào lại)
     if (!s || s.account.email !== email) return null;
     return {
       kind: "ADMIN",
@@ -131,7 +127,6 @@ export async function getAdmin(): Promise<AdminSession | null> {
       email,
       sid: String(payload.sid),
       accountId: String(s.account._id),
-      perms: [...(s.account.perms ?? [])],
       storeIds: (s.account.storeIds ?? []).map(String),
     };
   } catch {
@@ -140,5 +135,5 @@ export async function getAdmin(): Promise<AdminSession | null> {
 }
 
 export function adminActor(a: AdminSession): Actor {
-  return { kind: a.kind === "OWNER" ? "OWNER" : "ADMIN", name: a.kind === "OWNER" ? `Admin Tổng (${a.email})` : a.name, sid: a.sid };
+  return { kind: a.kind === "OWNER" ? "OWNER" : "ADMIN", name: a.kind === "OWNER" ? "Admin Tổng" : a.name, sid: a.sid };
 }

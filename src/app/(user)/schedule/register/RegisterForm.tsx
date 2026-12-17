@@ -30,7 +30,7 @@ const LOOK = {
   none: { ch: "+", cls: "border-2 border-dashed border-[#c4bfb9] bg-card text-[#a8a29e]", label: "Trống – bấm để chọn" },
   add: { ch: "+", cls: "border-2 border-dashed border-[#c81e1e] bg-[#ffecec] text-[#c81e1e]", label: "Mới chọn – chưa gửi" },
   wait: { ch: "?", cls: "border border-[#f5b97a] bg-[#ffe8cc] text-[#9a3d00]", label: "Đã gửi – chờ duyệt" },
-  ok: { ch: "✓", cls: "border border-[#18783c] bg-[#18783c] text-white cursor-default", label: "Đã duyệt (khoá)" },
+  ok: { ch: "✓", cls: "border border-[#2e7d32] bg-[#2e7d32] text-white cursor-default", label: "Đã duyệt (khoá)" },
   rej: { ch: "✕", cls: "border border-[#f5c2c2] bg-[#fde2e2] text-[#9f1d1d]", label: "Bị từ chối – bấm để đăng ký lại" },
 } as const;
 
@@ -173,12 +173,12 @@ export default function RegisterForm({
               const n = l.add.length + l.remove.length;
               const v = {
                 SUBMIT: { dot: "#c2410c", title: l.remove.length ? "Sửa đăng ký" : `Gửi đăng ký ${l.add.length} ca` },
-                APPROVE: { dot: "#18783c", title: `Duyệt ${n} ca` },
+                APPROVE: { dot: "#2e7d32", title: `Duyệt ${n} ca` },
                 REJECT: { dot: "#b42318", title: `Từ chối ${n} ca` },
-                ASSIGN: { dot: "#18783c", title: `Xếp thêm ${n} ca` },
+                ASSIGN: { dot: "#2e7d32", title: `Xếp thêm ${n} ca` },
                 REMOVE: { dot: "#6e6a66", title: `Bỏ ${n} ca khỏi lịch` },
               }[l.kind];
-              const chip = l.kind === "APPROVE" || l.kind === "ASSIGN" ? "bg-[#e3f3e7] text-[#18783c]" : l.kind === "REJECT" ? "bg-[#fde2e2] text-[#9f1d1d]" : "bg-[#fff4e5] text-[#9a3d00]";
+              const chip = l.kind === "APPROVE" || l.kind === "ASSIGN" ? "bg-[#e3f3e7] text-[#2e7d32]" : l.kind === "REJECT" ? "bg-[#fde2e2] text-[#9f1d1d]" : "bg-[#fff4e5] text-[#9a3d00]";
               return (
                 <li key={l.id} className="flex gap-2.5">
                   <div className="flex flex-col items-center">

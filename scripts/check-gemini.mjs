@@ -41,7 +41,7 @@ console.log(`✅ Key hợp lệ – ${usable.length} model Gemini đọc đượ
 for (const n of usable) console.log("   •", n);
 
 // 2) Gọi thử các model ứng viên cho chốt ca (biết ngay model nào bị giới hạn / chưa bật billing)
-const CANDIDATES = [process.env.GEMINI_MODEL, "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3-flash-preview"].filter(
+const CANDIDATES = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3-flash-preview"].filter(
   (v, i, a) => v && a.indexOf(v) === i,
 );
 console.log("\nGọi thử:");
@@ -61,4 +61,4 @@ for (const m of CANDIDATES) {
   else if (r.status === 429) console.log(`   🟠 ${m}: hết lượt / bị giới hạn (429) – ${j.error?.message?.slice(0, 120)}`);
   else console.log(`   🔴 ${m}: HTTP ${r.status} – ${j.error?.message?.slice(0, 160)}`);
 }
-console.log("\nĐang dùng trong app:", process.env.GEMINI_MODEL || "gemini-2.5-flash (mặc định)");
+console.log("\nĐang dùng trong app:", "gemini-2.5-flash (mặc định)");
