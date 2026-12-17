@@ -1,0 +1,561 @@
+@import "tailwindcss";
+
+/* Bảng màu Tiệm Bơ Sầu – spec 1.1 */
+/* static: luôn xuất mọi biến màu ra :root – các theme (.theme-x) ghi đè, và style inline (lịch ca) đọc var(--color-...) mà Tailwind không quét được */
+@theme static {
+  --color-primary: #fccc18;
+  --color-primary-dark: #e4b414;
+  --color-primary-light: #fff4cc;
+  --color-secondary: #3c9c54;
+  --color-secondary-dark: #18783c;
+  --color-accent: #783c3c;
+  --color-ink: #542424;
+  --color-cream: #fcf8ec;
+  --color-blush: #f0b4a8;
+  --color-warn: #e8590c;
+  --color-danger: #d64545;
+  --color-bonus: #3c9c54;
+
+  /* ===== Token theo theme (app nhân viên đổi màu – lib/themes.ts). Giá trị dưới = theme Vàng bơ mặc định / trang admin ===== */
+  --color-on-primary: #542424; /* chữ trên nền primary (nút chính, đầu bảng, tab đang chọn) */
+  --color-header: #fccc18; /* thanh đầu trang app nhân viên */
+  --color-on-header: #542424;
+  --color-nav: #18783c; /* thanh menu trang admin (menu trái máy tính / thanh trên điện thoại) – chữ trắng */
+  --color-on-accent: #ffffff; /* chữ trên nền accent */
+  --color-card: #ffffff; /* thẻ, ô nhập, popup, menu dưới */
+  --color-chip: rgb(255 255 255 / 0.7); /* nút nhỏ trên thanh đầu trang (Trợ giúp, Nội quy…) */
+  --color-line: #f1e6c8; /* viền thẻ / đường kẻ */
+  --color-line-strong: #e9d9a8; /* viền ô nhập */
+  --color-muted: #f3e9cf; /* nền nhóm tab, chip bị tắt */
+  --color-shade: #542424; /* nền phủ sau popup, khung camera */
+  --color-good: #18783c; /* chữ báo tốt / đã duyệt / khớp */
+  --color-live: #166534; /* tên đang trong ca */
+  --color-tag: #1d4ed8; /* nhãn CS hỗ trợ trên lịch */
+  /* màu trạng thái (giữ nguyên ở mọi theme sáng, đổi bản tối ở theme Tối) */
+  --color-ok-bg: #e3f3e7;
+  --color-ok-soft: #eef7f0;
+  --color-ok-line: #bfe3c8;
+  --color-bad-bg: #fde2e2;
+  --color-bad-soft: #fdecec;
+  --color-bad-line: #f5c2c2;
+  --color-bad-fg: #9f1d1d;
+  --color-info-bg: #dbeafe;
+  --color-info-soft: #eef6ff;
+  --color-info-line: #93c5fd;
+  --color-info-fg: #1e40af;
+  --color-warn-soft: #fff4e5;
+  --color-warn-line: #fde2c4;
+  --color-late-bg: #ffe8d9;
+  --color-late-strong: #ffd8b8;
+  --color-late-fg: #9a3412;
+  --color-wait-bg: #fef3c7;
+  --color-wait-fg: #854d0e;
+  --color-violet-bg: #f3e8ff;
+  --color-violet-soft: #fdfcff;
+  --color-violet-line: #ddd6fe;
+  --color-violet-fg: #6b21a8;
+  --color-rose-bg: #fbe4df;
+  --color-mute-bg: #f3f4f6;
+  --color-mute-line: #e5e7eb;
+  --color-mute-fg: #4b5563;
+  /* lịch ca (WeekGrid / MonthShiftBoard) */
+  --color-grid-line: #c9d6e8;
+  --color-grid-border: #9fb3cf;
+  --color-grid-head: #a9c4ea;
+  --color-grid-1: #d9e6f6;
+  --color-grid-2: #fdf0c4;
+  --color-grid-3: #f6dbe4;
+  --color-grid-4: #dff1e4;
+  --color-grid-5: #e9e1f6;
+  --color-grid-6: #fde3cf;
+  --color-holiday: #fecaca;
+  --color-weather-warn: #fde4cf;
+  --color-weather-fg: #b45309;
+  /* tô dòng bảng chấm công */
+  --color-row-late: #fff1e6;
+  --color-row-missing: #fde8e8;
+  --color-row-manual: #ecf7ee;
+
+  --font-sans: "Be Vietnam Pro", ui-sans-serif, system-ui, sans-serif;
+  --radius-xl: 14px;
+}
+
+html,
+body {
+  background: var(--color-cream);
+  color: var(--color-ink);
+}
+
+/* ===== Theme màu app nhân viên (Tài khoản → Màu giao diện; lib/themes.ts) =====
+   Class đặt ở khung app (app/(user)/layout.tsx); :root:has(...) để cả nền trang / vùng kéo quá đà cũng đổi theo. */
+.theme-red,
+:root:has(.theme-red) {
+  --color-primary: #d62f36;
+  --color-primary-dark: #b3242a;
+  --color-primary-light: #fdeaea;
+  --color-secondary: #7f1d22;
+  --color-secondary-dark: #64151a;
+  --color-accent: #a3222a;
+  --color-ink: #3b1517;
+  --color-cream: #fff7f6;
+  --color-on-primary: #ffffff;
+  --color-header: #d62f36;
+  --color-on-header: #ffffff;
+  --color-nav: #64151a;
+  --color-chip: rgb(255 255 255 / 0.85);
+  --color-line: #f6dcda;
+  --color-line-strong: #efc3c0;
+  --color-muted: #fbe3e1;
+  --color-shade: #3b1517;
+}
+.theme-pink,
+:root:has(.theme-pink) {
+  --color-primary: #f7a9c9;
+  --color-primary-dark: #ee8bb5;
+  --color-primary-light: #fdebf3;
+  --color-secondary: #c93a78;
+  --color-secondary-dark: #a52d62;
+  --color-accent: #ad2866;
+  --color-ink: #4d1a33;
+  --color-cream: #fff6fa;
+  --color-on-primary: #5c1838;
+  --color-header: #f7a9c9;
+  --color-on-header: #5c1838;
+  --color-nav: #a52d62;
+  --color-line: #f7dbe7;
+  --color-line-strong: #f0c2d5;
+  --color-muted: #fbe4ee;
+  --color-shade: #4d1a33;
+}
+/* Tím hồng (id cũ 'jade' – giữ id để không phải đổi dữ liệu người dùng) */
+.theme-jade,
+:root:has(.theme-jade) {
+  --color-primary: #e2aad8;
+  --color-primary-dark: #d08cc4;
+  --color-primary-light: #f8eaf5;
+  --color-secondary: #a8459a;
+  --color-secondary-dark: #8c377f;
+  --color-accent: #8c377f;
+  --color-ink: #2f1a2c;
+  --color-cream: #fcf6fa;
+  --color-on-primary: #561f4e;
+  --color-header: #e2aad8;
+  --color-on-header: #561f4e;
+  --color-nav: #8c377f;
+  --color-line: #f0dcea;
+  --color-line-strong: #e3c4da;
+  --color-muted: #f4e6f0;
+  --color-shade: #2f1a2c;
+}
+.theme-blue,
+:root:has(.theme-blue) {
+  --color-primary: #c9d9ee;
+  --color-primary-dark: #a9c0de;
+  --color-primary-light: #edf2f9;
+  --color-secondary: #5677a3;
+  --color-secondary-dark: #46658f;
+  --color-accent: #3e5c86;
+  --color-ink: #1e2a3b;
+  --color-cream: #f6f8fb;
+  --color-on-primary: #263f62;
+  --color-header: #c9d9ee;
+  --color-on-header: #263f62;
+  --color-nav: #46658f;
+  --color-line: #e1e8f1;
+  --color-line-strong: #cbd7e6;
+  --color-muted: #e9eef5;
+  --color-shade: #1e2a3b;
+}
+/* Tối (dark mode): nền đen nhẹ, thẻ xám than, chữ sáng – mọi màu trạng thái đổi sang bản tối */
+.theme-dark,
+:root:has(.theme-dark) {
+  color-scheme: dark;
+  --color-primary: #e4e4e7;
+  --color-primary-dark: #d4d4d8;
+  --color-primary-light: #3f3f46;
+  --color-secondary: #5b5b63;
+  --color-secondary-dark: #4a4a52;
+  --color-accent: #fafafa;
+  --color-ink: #e4e4e7;
+  --color-cream: #18181b;
+  --color-blush: #4a2b2b;
+  --color-warn: #fb923c;
+  --color-danger: #ef5350;
+  --color-bonus: #4ade80;
+  --color-on-primary: #18181b;
+  --color-header: #202024;
+  --color-on-header: #f4f4f5;
+  --color-nav: #202024;
+  --color-on-accent: #18181b;
+  --color-card: #27272a;
+  --color-chip: #3f3f46;
+  --color-line: #34343a;
+  --color-line-strong: #52525b;
+  --color-muted: #323238;
+  --color-shade: #000000;
+  --color-good: #4ade80;
+  --color-live: #4ade80;
+  --color-tag: #93c5fd;
+  --color-ok-bg: #1c3324;
+  --color-ok-soft: #1a2e21;
+  --color-ok-line: #2f5a3d;
+  --color-bad-bg: #3a1f22;
+  --color-bad-soft: #33201f;
+  --color-bad-line: #6b2b2b;
+  --color-bad-fg: #fca5a5;
+  --color-info-bg: #1e2a44;
+  --color-info-soft: #1b2538;
+  --color-info-line: #3b5b8f;
+  --color-info-fg: #93c5fd;
+  --color-warn-soft: #33261a;
+  --color-warn-line: #5a3a1f;
+  --color-late-bg: #3b2314;
+  --color-late-strong: #4a2c17;
+  --color-late-fg: #fdba74;
+  --color-wait-bg: #3a3115;
+  --color-wait-fg: #fcd34d;
+  --color-violet-bg: #2e2140;
+  --color-violet-soft: #241d30;
+  --color-violet-line: #4c3a75;
+  --color-violet-fg: #d8b4fe;
+  --color-rose-bg: #3b2626;
+  --color-mute-bg: #3f3f46;
+  --color-mute-line: #52525b;
+  --color-mute-fg: #d4d4d8;
+  --color-grid-line: #3a3f4a;
+  --color-grid-border: #4a5160;
+  --color-grid-head: #2c3a52;
+  --color-grid-1: #232a35;
+  --color-grid-2: #2f2a1c;
+  --color-grid-3: #33232a;
+  --color-grid-4: #1f2e25;
+  --color-grid-5: #2a2536;
+  --color-grid-6: #33261d;
+  --color-holiday: #4a2323;
+  --color-weather-warn: #3b2a1c;
+  --color-weather-fg: #fbbf24;
+  --color-row-late: #2e2219;
+  --color-row-missing: #33201f;
+  --color-row-manual: #1c2b21;
+}
+.theme-red,
+.theme-pink,
+.theme-jade,
+.theme-blue,
+.theme-dark {
+  background: var(--color-cream);
+  color: var(--color-ink);
+}
+
+/* Vạch tiến trình chuyển trang (components/NavProgress.tsx) – nằm ở mép dưới header */
+.tbs-navbar {
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  height: 4px;
+  width: 0;
+  border-radius: 0 3px 3px 0;
+  /* màu chữ thanh đầu trang → luôn nổi trên nền đầu trang ở mọi theme */
+  background: var(--color-on-header);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--color-on-header) 55%, transparent);
+  z-index: 40;
+  pointer-events: none;
+  animation: tbs-navbar-go 12s cubic-bezier(0.08, 0.75, 0.2, 1) forwards;
+}
+.tbs-navbar-done {
+  width: 100%;
+  opacity: 0;
+  animation: none;
+  transition: width 0.15s ease-out, opacity 0.3s ease 0.15s;
+}
+@keyframes tbs-navbar-go {
+  0% { width: 0; }
+  8% { width: 35%; }
+  100% { width: 92%; }
+}
+/* header nền tối (admin điện thoại – xanh đậm) → vạch màu vàng cho dễ thấy */
+.tbs-navbar-on-dark .tbs-navbar {
+  background: var(--color-primary);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--color-primary) 60%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tbs-navbar { animation-duration: 20s; }
+}
+
+/* Nhân viên THỬ VIỆC (lib/probation.ts): app nhân viên chủ đạo hồng tím – ghi đè token màu trong vùng app */
+.theme-trial,
+:root:has(.theme-trial) {
+  --color-primary: #e3b5f0;
+  --color-primary-dark: #c98ae0;
+  --color-primary-light: #f8ecfc;
+  --color-secondary: #a855c7;
+  --color-secondary-dark: #7e3a9c;
+  --color-accent: #7a2e8e;
+  --color-ink: #4a2453;
+  --color-cream: #fcf5fd;
+  --color-on-primary: #4a2453;
+  --color-header: #e3b5f0;
+  --color-on-header: #4a2453;
+  --color-line: #ecdcf2;
+  --color-line-strong: #e3c6f0;
+  --color-muted: #f3e4f8;
+  --color-shade: #4a2453;
+}
+.theme-trial {
+  background: var(--color-cream);
+  color: var(--color-ink);
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+table.tbs {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+table.tbs th {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: 600;
+  text-align: left;
+  padding: 0.5rem 0.625rem;
+  white-space: nowrap;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+table.tbs td {
+  padding: 0.45rem 0.625rem;
+  border-bottom: 1px solid var(--color-line);
+  vertical-align: top;
+}
+table.tbs tr.row-late td { background: var(--color-row-late); }
+table.tbs tr.row-missing td { background: var(--color-row-missing); }
+table.tbs tr.row-manual td { background: var(--color-row-manual); }
+
+/* ===== Ô nhập trên mobile (iOS Safari) =====
+   - date/month/time native có độ rộng tối thiểu riêng → tràn khung, cần bỏ appearance + min-width
+   - font < 16px khiến iOS tự phóng to khi chạm vào ô → dùng 16px trên màn nhỏ */
+input[type="date"],
+input[type="month"],
+input[type="time"],
+input[type="datetime-local"] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+  display: block;
+  min-height: 2.625rem;
+  text-align: left;
+}
+input::-webkit-date-and-time-value {
+  text-align: left;
+  min-height: 1.5em;
+}
+input::-webkit-calendar-picker-indicator {
+  opacity: 0.6;
+}
+@media (max-width: 639px) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+@keyframes tbs-toast {
+  from { opacity: 0; transform: translateY(-12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ===== Đang trong ca: tên xanh lá đậm nhấp nháy chậm + chấm "live" ===== */
+@keyframes tbs-live-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+.tbs-live {
+  color: var(--color-live);
+  font-weight: 700;
+  animation: tbs-live-blink 2.4s ease-in-out infinite;
+}
+@keyframes tbs-live-ping {
+  0% { transform: scale(1); opacity: 0.7; }
+  80%, 100% { transform: scale(2.6); opacity: 0; }
+}
+.tbs-live-dot {
+  position: relative;
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: #16a34a;
+  box-shadow: 0 0 0 2px #dcfce7;
+  vertical-align: middle;
+}
+.tbs-live-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: #22c55e;
+  animation: tbs-live-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tbs-live, .tbs-live-dot::after { animation: none; }
+}
+
+/* Kéo xuống để tải lại: dùng PullToRefresh của app, tắt bản mặc định của trình duyệt (tránh tải 2 lần) */
+html,
+body {
+  overscroll-behavior-y: contain;
+}
+
+/* menu trượt admin trên điện thoại */
+@keyframes tbs-drawer-in {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+/* Nút "sáng loáng": vệt sáng chạy ngang định kỳ – nút hành động chính (đăng ký ca, chụp ảnh, chốt ca, gửi phản hồi).
+   Giữ màu nền của variant; tắt khi nút bị khoá / máy bật Giảm chuyển động. */
+/* .shine-c = chỉ sáng loáng khi bật Chế độ hoạt ảnh (.ui-compact) */
+.btn-shine,
+.ui-compact .shine-c {
+  position: relative;
+  overflow: hidden;
+  font-weight: 800;
+  box-shadow: 0 6px 16px rgb(84 36 36 / 0.16), inset 0 -3px 0 rgb(0 0 0 / 0.1);
+}
+.btn-shine::after,
+.ui-compact .shine-c::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.55) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: tbs-shine 2.6s ease-in-out 0.8s infinite;
+}
+.btn-shine:disabled,
+.btn-shine[aria-disabled="true"],
+.ui-compact .shine-c:disabled {
+  box-shadow: none;
+}
+.btn-shine:disabled::after,
+.btn-shine[aria-disabled="true"]::after,
+.ui-compact .shine-c:disabled::after {
+  animation: none;
+  opacity: 0;
+}
+@keyframes tbs-shine {
+  0% { transform: translateX(-120%); }
+  55%, 100% { transform: translateX(120%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn-shine::after, .shine-c::after { animation: none; opacity: 0; }
+}
+
+/* ===================================================================
+   Chế độ Gọn (Tài khoản → Màu giao diện) + bộ hiệu ứng chuyển động chung
+   - .ui-compact trên khung app (lib/themes.ts uiClass)
+   - .fx-loop = hiệu ứng lặp trang trí → tắt ở mức "Nhẹ"; mức "Tắt" / máy bật Giảm chuyển động → tắt hết
+   =================================================================== */
+.tbs-pill { background: #2b1a14; }
+.theme-red .tbs-pill { background: #3a1214; }
+.theme-blue .tbs-pill { background: #1f2d44; }
+.theme-dark .tbs-pill { background: #2e2e34; }
+.theme-trial .tbs-pill { background: #3b2350; }
+.tbs-compact-head { box-shadow: 0 1px 0 rgb(0 0 0 / 0.06); }
+
+@keyframes tbs-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes tbs-pop { 0% { opacity: 0; transform: scale(0.3); } 60% { opacity: 1; transform: scale(1.12); } 100% { transform: scale(1); } }
+@keyframes tbs-spring { 0% { opacity: 0; transform: translateY(18px) scale(0.92); } 60% { opacity: 1; transform: translateY(-2px) scale(1.02); } 100% { transform: none; } }
+@keyframes tbs-spin { to { transform: rotate(360deg); } }
+@keyframes tbs-spin-r { to { transform: rotate(-360deg); } }
+@keyframes tbs-ripple { 0% { transform: scale(0.92); opacity: 0.55; } 100% { transform: scale(1.75); opacity: 0; } }
+@keyframes tbs-burst { 0% { transform: translate(0, 0) scale(1); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; } }
+@keyframes tbs-draw { to { stroke-dashoffset: 0; } }
+@keyframes tbs-blink { 50% { opacity: 0.25; } }
+@keyframes tbs-chase { 0% { background: var(--color-primary); box-shadow: 0 0 8px var(--color-primary); } 35%, 100% { background: rgb(255 255 255 / 0.13); box-shadow: none; } }
+@keyframes tbs-aur1 { 50% { transform: translate(60px, 30px) scale(1.25); } }
+@keyframes tbs-aur2 { 50% { transform: translate(-50px, -20px) scale(0.85); } }
+@keyframes tbs-wave { to { transform: translateX(-50%); } }
+@keyframes tbs-shock { 0% { transform: scale(0.6); opacity: 0.9; } 100% { transform: scale(2.6); opacity: 0; } }
+@keyframes tbs-flash { 0% { opacity: 0.7; } 100% { opacity: 0; } }
+@keyframes tbs-flame { 0%, 100% { transform: scale(1) skewX(0); } 30% { transform: scale(1.12, 0.94) skewX(-4deg); } 60% { transform: scale(0.95, 1.08) skewX(3deg); } }
+@keyframes tbs-breathe { 50% { transform: scale(1.035); } }
+@keyframes tbs-shimmer { to { background-position: -200% 0; } }
+@keyframes tbs-page { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* các khối trong trang hiện lần lượt (chế độ Gọn) */
+.tbs-stagger > * { animation: tbs-up 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.tbs-stagger > *:nth-child(2) { animation-delay: 0.05s; }
+.tbs-stagger > *:nth-child(3) { animation-delay: 0.1s; }
+.tbs-stagger > *:nth-child(4) { animation-delay: 0.15s; }
+.tbs-stagger > *:nth-child(5) { animation-delay: 0.2s; }
+.tbs-stagger > *:nth-child(6) { animation-delay: 0.25s; }
+.tbs-stagger > *:nth-child(n + 7) { animation-delay: 0.3s; }
+
+/* popup bật nảy (chế độ Gọn) – popup gắn vào <body> nên dò qua :root:has() */
+:root:has(.ui-compact) [role="dialog"][aria-modal="true"] > div { animation: tbs-spring 0.45s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+
+/* khung chờ lấp lánh khi tải */
+/* Khung chờ lấp lánh – mọi chế độ, mọi khu (components/Skeleton.tsx, các file loading.tsx) */
+.tbs-skel {
+  border-radius: 12px;
+  background: linear-gradient(90deg, var(--color-muted) 0%, color-mix(in srgb, var(--color-card) 85%, var(--color-muted)) 50%, var(--color-muted) 100%);
+  background-size: 200% 100%;
+  animation: tbs-shimmer 1.3s linear infinite;
+}
+.tbs-skel-orb { background: color-mix(in srgb, var(--color-card) 55%, transparent); }
+/* chế độ hoạt ảnh: khối lớn (thẻ chấm công, thẻ lương) là khối tối như giao diện thật */
+.ui-compact .tbs-skel-hero {
+  background: linear-gradient(90deg, #22130c 0%, #3d2619 50%, #22130c 100%);
+  background-size: 200% 100%;
+}
+.ui-compact .tbs-skel-orb { background: rgb(255 255 255 / 0.08); box-shadow: 0 0 40px color-mix(in srgb, var(--color-primary) 35%, transparent); }
+/* khung chờ hiện mờ dần (không bật đột ngột) */
+.tbs-loading { animation: tbs-fade-in 0.22s ease-out both; }
+@keyframes tbs-fade-in { from { opacity: 0.25; } to { opacity: 1; } }
+/* điện thoại: chạm là ăn ngay (bỏ độ trễ chạm đúp phóng to) */
+a, button, summary, label, [role="button"], [role="tab"] { touch-action: manipulation; }
+
+/* mức hiệu ứng */
+.motion-light .fx-loop,
+.motion-light .btn-shine::after, .motion-light .shine-c::after { animation: none !important; opacity: 0; }
+.motion-off *,
+.motion-off *::before,
+.motion-off *::after,
+:root:has(.motion-off) [role="dialog"] *,
+:root:has(.motion-off) [role="dialog"] > div { animation: none !important; transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .fx-loop, .tbs-stagger > *, .tbs-skel, .tbs-loading { animation: none !important; }
+  :root:has(.ui-compact) [role="dialog"][aria-modal="true"] > div { animation: none; }
+}
+@keyframes tbs-sheen { 0% { transform: translateX(-120%) skewX(-20deg); } 60%, 100% { transform: translateX(320%) skewX(-20deg); } }
+@keyframes tbs-coin { 0%, 100% { transform: translateY(0) rotateY(0); } 50% { transform: translateY(-5px) rotateY(180deg); } }
+@keyframes tbs-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes tbs-slide-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+
+/* chuyển trang (chế độ Gọn): khối của trang mới trượt lên lần lượt – app/(user)/template.tsx */
+.ui-compact .tbs-tpl { margin-top: 0; }
+.ui-compact .tbs-tpl > * { animation: tbs-up 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.ui-compact .tbs-tpl > *:nth-child(2) { animation-delay: 0.05s; }
+.ui-compact .tbs-tpl > *:nth-child(3) { animation-delay: 0.1s; }
+.ui-compact .tbs-tpl > *:nth-child(4) { animation-delay: 0.15s; }
+.ui-compact .tbs-tpl > *:nth-child(5) { animation-delay: 0.2s; }
+.ui-compact .tbs-tpl > *:nth-child(n + 6) { animation-delay: 0.25s; }
+.ui-compact .tbs-tpl { --tw-space-y-reverse: 0; }
+.ui-compact .tbs-tpl > :not(:last-child) { margin-block-end: 0.75rem; }
+
+/* thông báo nổi: trượt xuống (thường) / bật lò xo (chế độ Gọn) */
+.tbs-toast-in { animation: tbs-toast 0.25s ease-out; }
+.ui-compact .tbs-toast-in { animation: tbs-toast-spring 0.55s cubic-bezier(0.5, 1.5, 0.4, 1) both; }
+@keyframes tbs-toast-spring { 0% { opacity: 0; transform: translateY(-120%) scale(0.95); } 100% { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .ui-compact .tbs-tpl > *, .tbs-toast-in { animation: none !important; }
+}

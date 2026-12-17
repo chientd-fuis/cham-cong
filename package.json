@@ -1,0 +1,52 @@
+{
+  "name": "tiem-bo-sau-cham-cong",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "seed": "tsx scripts/seed.ts",
+    "set-admin-password": "tsx scripts/set-admin-password.ts",
+    "check-gemini": "node scripts/check-gemini.mjs",
+    "test": "tsx --test tests/calc.test.ts tests/salary.test.ts tests/schedule.test.ts tests/telegram.test.ts tests/revenue.test.ts tests/sheets-key.test.ts tests/attendance-board.test.ts tests/finance.test.ts tests/cleanup.test.ts tests/attendance-import.test.ts tests/activity.test.ts tests/checkin-methods.test.ts tests/gemini-keys.test.ts tests/permissions.test.ts tests/anomaly.test.ts tests/ai.test.ts tests/forecast.test.ts tests/rules-format.test.ts tests/calc-expr.test.ts tests/ask-pick.test.ts tests/goods.test.ts tests/cashbook.test.ts tests/live-badges.test.ts tests/weather.test.ts tests/seniority.test.ts tests/revenue-gap.test.ts tests/ocr-multi-tk.test.ts tests/reminders.test.ts tests/cashbook-month.test.ts tests/finance-fixes.test.ts tests/closing-reminder.test.ts"
+  },
+  "dependencies": {
+    "@googleapis/drive": "27.0.0",
+    "@googleapis/sheets": "18.1.2",
+    "@vladmandic/face-api": "1.7.15",
+    "bcryptjs": "3.0.3",
+    "exceljs": "4.4.0",
+    "html-to-image": "1.11.13",
+    "jose": "6.2.15",
+    "lucide-react": "1.70.0",
+    "mongoose": "9.12.0",
+    "next": "15.5.29",
+    "next-auth": "4.24.15",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "22.20.5",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "tailwindcss": "4.3.5",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3"
+  },
+  "engines": {
+    "node": "22.x"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "8.5.32"
+    },
+    "exceljs": {
+      "uuid": "11.1.1"
+    }
+  }
+}
